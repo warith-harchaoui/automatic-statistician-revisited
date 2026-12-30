@@ -119,12 +119,12 @@ the cross-validated mean absolute error of extrapolation. The original's
 rule system then describes each one: "An approximately periodic function
 with a period of 1.0 years and with linearly increasing amplitude."
 
-Model checking compares each component's posterior with its prior through
-four statistics: quantiles, autocorrelation, periodogram and maximum mean
-discrepancy [@gretton2012kernel; @lloyd2015criticism]. The report comes in
-two formats, as the 2014 system wrote it. md2star compiles the Markdown
-version to PDF and `latexmk` compiles the LaTeX version. Sprezzature-figures draws
-the figures.
+Model checking compares each component's posterior with its prior through four
+statistics: quantiles, autocorrelation, periodogram and maximum mean
+discrepancy [@gretton2012kernel; @lloyd2015criticism]. The report comes in two
+formats, as the 2014 system wrote it. md2star turns the Markdown into a PDF.
+`latexmk` compiles the LaTeX. The package draws its own figures, in SVG for
+Markdown and in PDF for LaTeX.
 
 ## AutoGP: a posterior over structures
 

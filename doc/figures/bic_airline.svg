@@ -1,45 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" font-family="Roboto, system-ui, sans-serif" role="img" aria-labelledby="loss-title loss-desc">
-<title id="loss-title">BIC per search level</title>
-<desc id="loss-desc">Loss per epoch for BIC over 10 epochs. BIC reaches its minimum of 1124 at epoch 9; the 1 epochs after it are shaded, and over them the loss rises rather than falls.</desc>
-<style>.ep{cursor:default;}.ep:hover,.ep:focus{outline:none;}.tip{opacity:0;pointer-events:none;transition:opacity .12s ease}#ep-0:hover~#eptip-0,#ep-0:focus~#eptip-0{opacity:1}@media (prefers-reduced-motion:reduce){.tip{transition:none}}</style>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" role="img" aria-labelledby="fig-title fig-desc" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif">
+<title id="fig-title">BIC per search level</title>
+<desc id="fig-desc">BIC over 10 steps; lowest 0 at step 9, 1 step(s) after it.</desc>
 <rect width="900" height="420" fill="#FFFFFF"/>
-<text x="82.0" y="46" font-size="22" font-weight="700" fill="#1D1D1F" letter-spacing="-0.3">BIC per search level</text>
-<text x="82.0" y="72" font-size="14" fill="#6E6E73">Lower is better. Shaded: levels searched after BIC stopped falling (within 0.1 of its lowest, drawn at it).</text>
-<text x="82.0" y="142.0" font-size="12" fill="#6E6E73">BIC of the level's best structure</text>
-<rect x="704.2" y="156.0" width="77.8" height="188.0" fill="#E5E5EA" opacity="0.5"/>
-<line x1="82.0" y1="344.0" x2="782.0" y2="344.0" stroke="#E5E5EA" stroke-width="1"/>
-<text x="72.0" y="348.0" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Roboto Mono, ui-monospace, monospace">1000</text>
-<line x1="82.0" y1="312.7" x2="782.0" y2="312.7" stroke="#E5E5EA" stroke-width="1"/>
-<text x="72.0" y="316.7" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Roboto Mono, ui-monospace, monospace">1100</text>
-<line x1="82.0" y1="281.3" x2="782.0" y2="281.3" stroke="#E5E5EA" stroke-width="1"/>
-<text x="72.0" y="285.3" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Roboto Mono, ui-monospace, monospace">1200</text>
-<line x1="82.0" y1="250.0" x2="782.0" y2="250.0" stroke="#E5E5EA" stroke-width="1"/>
-<text x="72.0" y="254.0" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Roboto Mono, ui-monospace, monospace">1300</text>
-<line x1="82.0" y1="218.7" x2="782.0" y2="218.7" stroke="#E5E5EA" stroke-width="1"/>
-<text x="72.0" y="222.7" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Roboto Mono, ui-monospace, monospace">1400</text>
-<line x1="82.0" y1="187.3" x2="782.0" y2="187.3" stroke="#E5E5EA" stroke-width="1"/>
-<text x="72.0" y="191.3" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Roboto Mono, ui-monospace, monospace">1500</text>
-<line x1="82.0" y1="156.0" x2="782.0" y2="156.0" stroke="#E5E5EA" stroke-width="1"/>
-<text x="72.0" y="160.0" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Roboto Mono, ui-monospace, monospace">1600</text>
-<text x="82.0" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Roboto Mono, ui-monospace, monospace">1</text>
-<text x="159.8" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Roboto Mono, ui-monospace, monospace">2</text>
-<text x="237.6" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Roboto Mono, ui-monospace, monospace">3</text>
-<text x="315.3" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Roboto Mono, ui-monospace, monospace">4</text>
-<text x="393.1" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Roboto Mono, ui-monospace, monospace">5</text>
-<text x="470.9" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Roboto Mono, ui-monospace, monospace">6</text>
-<text x="548.7" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Roboto Mono, ui-monospace, monospace">7</text>
-<text x="626.4" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Roboto Mono, ui-monospace, monospace">8</text>
-<text x="704.2" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Roboto Mono, ui-monospace, monospace">9</text>
-<text x="782.0" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Roboto Mono, ui-monospace, monospace">10</text>
+<text x="82.0" y="46.0" font-size="22" fill="#1D1D1F" font-weight="700">BIC per search level</text>
+<text x="82.0" y="69.3" font-size="14" fill="#6E6E73">Excess over the lowest BIC (1123.7); lower is better. Shaded: levels searched after BIC stopped falling (within 0.1 of its</text>
+<text x="82.0" y="89.6" font-size="14" fill="#6E6E73">lowest, drawn at 0).</text>
+<text x="82.0" y="129.6" font-size="12" fill="#6E6E73">BIC above the lowest</text>
+<rect x="704.2" y="143.6" width="77.8" height="200.4" fill="#E5E5EA" fill-opacity="0.5"/>
+<path d="M 82.0,344.0 L 782.0,344.0" fill="none" stroke="#E5E5EA" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72.0" y="348.0" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">0</text>
+<path d="M 82.0,303.9 L 782.0,303.9" fill="none" stroke="#E5E5EA" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72.0" y="307.9" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">100</text>
+<path d="M 82.0,263.9 L 782.0,263.9" fill="none" stroke="#E5E5EA" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72.0" y="267.9" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">200</text>
+<path d="M 82.0,223.8 L 782.0,223.8" fill="none" stroke="#E5E5EA" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72.0" y="227.8" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">300</text>
+<path d="M 82.0,183.7 L 782.0,183.7" fill="none" stroke="#E5E5EA" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72.0" y="187.7" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">400</text>
+<path d="M 82.0,143.6 L 782.0,143.6" fill="none" stroke="#E5E5EA" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="72.0" y="147.6" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">500</text>
+<text x="82.0" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">1</text>
+<text x="159.8" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">2</text>
+<text x="237.6" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">3</text>
+<text x="315.3" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">4</text>
+<text x="393.1" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">5</text>
+<text x="470.9" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">6</text>
+<text x="548.7" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">7</text>
+<text x="626.4" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">8</text>
+<text x="704.2" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">9</text>
+<text x="782.0" y="366.0" font-size="11" fill="#6E6E73" text-anchor="middle" font-family="Menlo, Consolas, 'DejaVu Sans Mono', 'Courier New', monospace">10</text>
 <text x="432.0" y="398.0" font-size="12" fill="#6E6E73" text-anchor="middle">Search level</text>
-<polyline points="82.0,186.4 159.8,279.8 237.6,290.4 315.3,297.4 393.1,301.6 470.9,303.3 548.7,304.9 626.4,305.0 704.2,305.2 782.0,305.2" fill="none" stroke="#007AFF" stroke-width="2.2" stroke-linejoin="round"/>
-<text x="792.0" y="309.2" font-size="12" font-weight="700" fill="#007AFF">BIC</text>
-<rect id="ep-0" class="ep hit" tabindex="0" role="img" aria-label="BIC: from 1503 at epoch 1 to 1124 at epoch 10" x="82.0" y="180.4" width="700.0" height="12" fill="transparent"><title>BIC: 1124 at the last epoch</title></rect>
-<line x1="704.2" y1="156.0" x2="704.2" y2="344.0" stroke="#1D1D1F" stroke-width="1.2" stroke-dasharray="4 3"/>
-<circle cx="704.2" cy="305.2" r="4.6" fill="#007AFF" stroke="#FFFFFF" stroke-width="2"/>
-<rect x="712.2" y="162.0" width="142.0" height="19" fill="#FFFFFF" opacity="0.9" rx="3"/>
-<text x="717.2" y="176.0" font-size="11" font-weight="700" fill="#1D1D1F" font-family="Roboto Mono, ui-monospace, monospace">BIC settles: level 9</text>
-<text x="774.0" y="200.0" font-size="11" fill="#6E6E73" text-anchor="end" font-family="Roboto Mono, ui-monospace, monospace">1 level(s) past it</text>
-<g id="eptip-0" class="tip"><rect x="349.5" y="305.2" width="165" height="62.5" rx="9" fill="#FFFFFF" stroke="#E5E5EA" stroke-width="1.2"/><text x="358.5" y="326.7" font-size="12.5" font-weight="700" fill="#1D1D1F">BIC</text><text x="358.5" y="342.7" font-size="12.5" font-weight="400" fill="#6E6E73">start 1503 · end 1124</text><text x="358.5" y="358.7" font-size="12.5" font-weight="400" fill="#6E6E73">over 10 epochs</text></g>
-
+<path d="M 82.0,192.0 L 159.8,311.4 L 237.6,325.1 L 315.3,334.0 L 393.1,339.3 L 470.9,341.5 L 548.7,343.5 L 626.4,343.7 L 704.2,344.0 L 782.0,344.0" fill="none" stroke="#0088FF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="792.0" y="348.0" font-size="12" fill="#0074D9" font-weight="700">BIC</text>
+<path d="M 704.2,143.6 L 704.2,344.0" fill="none" stroke="#1D1D1F" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="704.2" cy="344.0" r="4.6" fill="#0088FF" stroke="#FFFFFF" stroke-width="2"/>
+<text x="712.2" y="161.6" font-size="13" fill="#1D1D1F" font-weight="700" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">BIC settles: level 9</text>
+<text x="712.2" y="179.6" font-size="12" fill="#6E6E73" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1 level(s) past it</text>
 </svg>

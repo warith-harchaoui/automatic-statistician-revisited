@@ -54,11 +54,11 @@ Le rapport s'ouvre sur les données, puis donne&nbsp;:
 `rapport/report.pdf` est le même document, compilé par
 [md2star](https://github.com/warith-harchaoui/md2star). Avec `--format latex`
 (en Python, `report_format="latex"`), le rapport devient `report.tex`, compilé
-par `latexmk`, comme l'écrivait le système de 2014. Les figures viennent de
-[sprezzature-figures](https://github.com/warith-harchaoui/sprezzature-figures).
-[EXEMPLES.md](EXEMPLES.md) déroule chaque exemple.
-[examples/](examples/) contient chaque script avec le rapport qu'il a écrit,
-dans les deux formats.
+par `latexmk`&nbsp;: le système de 2014 écrivait déjà ses rapports en LaTeX.
+Le paquet dessine lui-même les figures (`autostat.figures`) en SVG ou en PDF,
+avec numpy pour seule dépendance. [EXEMPLES.md](EXEMPLES.md) déroule chaque
+exemple. [examples/](examples/) contient chaque script avec le rapport qu'il a
+écrit, dans les deux formats.
 
 ## Ce que fait la recherche
 

@@ -61,9 +61,9 @@ keeps, unchanged:
   component's prior there. The QQ (quantile-quantile), autocorrelation and
   periodogram statistics are ported as written and reported as two-sided
   p-values.
-- **Output.** The 2014 system wrote LaTeX on the NIPS 2013 style file. The
-  port writes Markdown with SVG figures drawn by `sprezzature-figures`, or,
-  on request, a plain LaTeX article with PDF figures.
+- **Output.** The 2014 system wrote LaTeX on the NIPS 2013 style file. The port
+  writes Markdown with SVG figures it draws itself (`autostat.figures`). On
+  request it writes a plain LaTeX article with PDF figures instead.
 
 ## Not ported
 

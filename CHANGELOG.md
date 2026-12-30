@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `autostat.figures` now draws the report figures. It ports from
+  `sprezzature-figures` the five kinds the reports use. That package has no
+  public release, so the repository could not be installed from PyPI. The
+  port writes static SVG or vector PDF. LaTeX includes the PDF as written,
+  with no converter.
 - `doc/research/optimiser`: why the port beats the 2014 forecasts. Given
   the 2014 winners (`benchmark/published/searches_2014`, from
   `gpss-research`), the port reproduces their BIC and their forecasts to
@@ -176,10 +181,9 @@
   upstream file.
 - LightGBM and the neuralforecast models tuned per series by rolling-origin
   cross-validation on the training part (skrub grid, skore evaluation).
-- Report figures drawn as SVG by `sprezzature-figures` (its
-  `gaussian-process` kind, handed the posterior computed here) in place of
-  matplotlib PNGs. The fonts stay outside the file, so a figure weighs about
-  40 kB.
+- Report figures drawn as SVG (a Gaussian-process figure handed the
+  posterior computed here) in place of matplotlib PNGs. The fonts stay
+  outside the file, so a figure weighs about 40 kB.
 - `examples/`: one script per example of EXAMPLES.md, beside the reports it
   writes in Markdown and in LaTeX. The thirteen published 2014 models get
   their reports there too. PySR found a formula within 1 % for 4 of the 13

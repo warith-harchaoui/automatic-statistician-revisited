@@ -39,10 +39,10 @@ answers in sentences instead: "A linearly increasing function", "An
 approximately periodic function with a period of 1.0 years".
 
 Send the request elsewhere when it asks for a forecast score or a model
-comparison over many series (`benchmark/run_2026.py` in this repository, not a
-surface), for a chart of the series alone (`sprezzature-figures`), or for a
-series of several thousand points that has to keep every point (the search
-bins to 1,000).
+comparison over many series: `benchmark/run_2026.py` in this repository runs
+those, not a surface. A chart of the series alone belongs to a plotting
+library. A series of several thousand points that has to keep every point does
+not fit either, since the search bins to 1,000.
 
 ---
 

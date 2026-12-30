@@ -53,8 +53,8 @@ The report opens on the data, then gives:
 `report/report.pdf` is the same document, compiled by
 [md2star](https://github.com/warith-harchaoui/md2star). With `--format latex`
 (in Python, `report_format="latex"`) the report becomes `report.tex`,
-compiled by `latexmk`, as the 2014 system wrote it. The figures come from
-[sprezzature-figures](https://github.com/warith-harchaoui/sprezzature-figures).
+compiled by `latexmk`, as the 2014 system wrote it. The package draws the
+figures itself (`autostat.figures`), in SVG or PDF, with numpy alone.
 [EXAMPLES.md](EXAMPLES.md) walks through every example.
 [examples/](examples/) holds each script with the report it wrote, in both
 formats.
