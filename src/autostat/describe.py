@@ -20,7 +20,7 @@ What it produces
     A :class:`Report`. On request it writes the report in the format asked:
     ``report.md`` with SVG figures, compiled to ``report.pdf`` by md2star; or
     ``report.tex`` with PDF figures, compiled by ``latexmk`` as the original's
-    LaTeX document was. The figures are drawn by ``sprezzature-figures``.
+    LaTeX document was. The figures are drawn by :mod:`autostat.figures`.
 
 The sentences
     They are the original's. The authors wrote them as a rule system over the
@@ -38,7 +38,6 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
-import io
 import math
 import shutil
 import subprocess
@@ -54,6 +53,7 @@ from scipy import stats
 
 from . import kernels as ff
 from .checking import ComponentCheck, check_model
+from .figures import gaussian_process, loss_curve
 from .formula import Formula, formula
 from .model import GPModel, posterior
 from .stopping import SearchPath, findings
@@ -2004,25 +2004,18 @@ def plot_data(
     str
         The file name.
     """
-    from sprezzature_figures import make_figure
-
-    rows = [{"x": float(t), "y": float(v)} for t, v in zip(x[:, 0], y, strict=True)]
     fname = f"data{suffix}"
-    with contextlib.redirect_stdout(io.StringIO()):
-        make_figure(
-            "gaussian-process",
-            rows,
-            out=str(out / fname),
-            title="The data",
-            subtitle=f"{name}: {len(rows)} observations, before any model.",
-            x_label="Year" if unit == "year" else "x",
-            y_label="Value",
-            fit=False,
-            width=900,
-            height=380,
-            mode="static",
-            embed_fonts=False,
-        )
+    gaussian_process(
+        out / fname,
+        x[:, 0],
+        y,
+        title="The data",
+        subtitle=f"{name}: {len(y)} observations, before any model.",
+        x_label="Year" if unit == "year" else "x",
+        y_label="Value",
+        width=900,
+        height=380,
+    )
     return fname
 
 
@@ -2043,46 +2036,37 @@ def plot_bic(path: SearchPath, out: Path, suffix: str) -> str:
     str
         The file name.
     """
-    from sprezzature_figures import make_figure
-
     settled, floor = path.settled, path.kept.bic
     beyond = sum(1 for s in path.steps if s.level > settled.level)
     # Levels within the tolerance of the lowest BIC are drawn at it, so the
     # mark falls where BIC stopped falling rather than on a later refit that
     # gained a few hundredths. The curve is drawn as the excess over the
-    # lowest BIC. A BIC is often negative; the loss-curve figure keeps its
-    # axis at zero or above, which left it no ticks to draw.
-    rows = [
-        {
-            "epoch": s.level,
-            "split": "BIC",
-            "loss": max(s.bic - floor, 0.0) if s.bic > floor + path.tolerance else 0.0,
-        }
+    # lowest BIC, which keeps the axis labels short.
+    excess = [
+        max(s.bic - floor, 0.0) if s.bic > floor + path.tolerance else 0.0
         for s in path.steps
     ]
     fname = f"bic{suffix}"
-    with contextlib.redirect_stdout(io.StringIO()):
-        make_figure(
-            "loss-curve",
-            rows,
-            out=str(out / fname),
-            title="BIC per search level",
-            subtitle=(
-                f"Excess over the lowest BIC ({floor:.1f}); lower is better. Shaded: "
-                "levels searched after BIC stopped falling "
-                f"(within {path.tolerance:g} of its lowest, drawn at 0)."
-            ),
-            x_label="Search level",
-            y_label="BIC above the lowest",
-            best_label=f"BIC settles: level {settled.level}",
-            wasted_label=f"{beyond} level(s) past it"
-            if beyond
-            else "no level searched past it",
-            width=900,
-            height=420,
-            mode="static",
-            embed_fonts=False,
-        )
+    loss_curve(
+        out / fname,
+        [s.level for s in path.steps],
+        excess,
+        name="BIC",
+        title="BIC per search level",
+        subtitle=(
+            f"Excess over the lowest BIC ({floor:.1f}); lower is better. Shaded: "
+            "levels searched after BIC stopped falling "
+            f"(within {path.tolerance:g} of its lowest, drawn at 0)."
+        ),
+        x_label="Search level",
+        y_label="BIC above the lowest",
+        best_label=f"BIC settles: level {settled.level}",
+        wasted_label=f"{beyond} level(s) past it"
+        if beyond
+        else "no level searched past it",
+        width=900,
+        height=420,
+    )
     return fname
 
 
@@ -2098,9 +2082,9 @@ def _plot(
 ) -> list[str]:
     """Draw the full posterior and each component's posterior.
 
-    The figures are ``sprezzature-figures``' ``gaussian-process`` kind, handed
-    the posterior computed here: mean and standard deviation on a grid, the
-    data as points. Fonts are not embedded, so a report stays small.
+    The figures are :func:`autostat.figures.gaussian_process`, handed the
+    posterior computed here: mean and standard deviation on a grid, the data
+    as points.
 
     Parameters
     ----------
@@ -2124,8 +2108,6 @@ def _plot(
     list of str
         File names, full posterior first.
     """
-    from sprezzature_figures import make_figure
-
     lo, hi = float(x[:, 0].min()), float(x[:, 0].max())
     grid = np.linspace(lo - 0.1 * (hi - lo), hi + 0.1 * (hi - lo), 500)[:, None]
     inside = np.linspace(lo, hi, 500)[:, None]
@@ -2155,30 +2137,20 @@ def _plot(
         data : numpy.ndarray
             Values to scatter at the data inputs.
         """
-        sd = np.sqrt(np.clip(var, 0.0, None))
-        rows = [
-            {"x": float(t), "y": None, "mean": float(m), "sd": float(v)}
-            for t, m, v in zip(xs[:, 0], mean, sd, strict=True)
-        ] + [
-            {"x": float(t), "y": float(v), "mean": None, "sd": None}
-            for t, v in zip(x[:, 0], data, strict=True)
-        ]
-        # The renderer announces each file on standard output, which the
-        # command line keeps for its own results.
-        with contextlib.redirect_stdout(io.StringIO()):
-            make_figure(
-                "gaussian-process",
-                rows,
-                out=str(out / fname),
-                title=title,
-                subtitle=subtitle,
-                x_label="Year" if unit == "year" else "x",
-                y_label="Value",
-                width=900,
-                height=420,
-                mode="static",
-                embed_fonts=False,
-            )
+        gaussian_process(
+            out / fname,
+            x[:, 0],
+            data,
+            grid=xs[:, 0],
+            mean=mean,
+            sd=np.sqrt(np.clip(var, 0.0, None)),
+            title=title,
+            subtitle=subtitle,
+            x_label="Year" if unit == "year" else "x",
+            y_label="Value",
+            width=900,
+            height=420,
+        )
         names.append(fname)
 
     mean, var = posterior(model, x, y, grid)

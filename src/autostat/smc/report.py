@@ -38,8 +38,6 @@ Warith Harchaoui <warithmetics@deraison.ai>
 
 from __future__ import annotations
 
-import contextlib
-import io
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -58,6 +56,7 @@ from ..describe import (
     plot_data,
     tex,
 )
+from ..figures import lollipop
 from ..model import GPModel, negative_log_likelihood
 from .inference import AutoGP, Particle
 from .tree import (
@@ -616,29 +615,19 @@ def plot_structure_bic(report: PosteriorReport, out: Path, suffix: str) -> str:
     str
         The file name.
     """
-    from sprezzature_figures import make_figure
-
     lowest = min(report.bics)
-    rows = [
-        {"c": f"{i + 1} (weight {_weight(weight)})", "v": round(bic - lowest, 2)}
-        for i, ((weight, _, _), bic) in enumerate(
-            zip(report.structures, report.bics, strict=True)
-        )
-    ]
+    pairs = list(zip(report.structures, report.bics, strict=True))
     fname = f"bic{suffix}"
-    with contextlib.redirect_stdout(io.StringIO()):
-        make_figure(
-            "lollipop",
-            rows,
-            out=str(out / fname),
-            title="BIC of each structure, above the lowest",
-            subtitle=(
-                "Structures numbered by posterior weight. Score: BIC minus the "
-                "lowest, 0 for the structure BIC prefers."
-            ),
-            width=900,
-            height=120 + 40 * len(rows),
-            mode="static",
-            embed_fonts=False,
-        )
+    lollipop(
+        out / fname,
+        [f"{i + 1} (weight {_weight(w)})" for i, ((w, _, _), _) in enumerate(pairs)],
+        [round(bic - lowest, 2) for _, bic in pairs],
+        title="BIC of each structure, above the lowest",
+        subtitle=(
+            "Structures numbered by posterior weight. Score: BIC minus the "
+            "lowest, 0 for the structure BIC prefers."
+        ),
+        width=900,
+        height=120 + 40 * len(pairs),
+    )
     return fname
