@@ -200,6 +200,18 @@ def _colour_rows(svg: Path, colours: dict[str, str], rest: str) -> None:
     text = svg.read_text(encoding="utf-8")
 
     def fill(row: re.Match) -> str:
+        """Recolour the boxes of one row after its label.
+
+        Parameters
+        ----------
+        row : re.Match
+            The match of one ``<g id="row-N">`` group.
+
+        Returns
+        -------
+        str
+            The group, its box rectangles filled with the row's colour.
+        """
         label = re.search(r'aria-label="([^"]*)"', row.group(0)).group(1)
         colour = next(
             (c for name, c in colours.items() if label.startswith(name + ":")), rest

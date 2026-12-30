@@ -146,20 +146,53 @@ def monthly(dates: pd.Series, values: pd.Series) -> pd.DataFrame:
 
 
 def read_fred(text: str) -> pd.DataFrame:
-    """Read a FRED graph CSV (a date column, then the series)."""
+    """Read a FRED graph CSV (a date column, then the series).
+
+    Parameters
+    ----------
+    text : str
+        The file as downloaded.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns ``x`` (decimal year) and ``y``, as :func:`monthly` returns.
+    """
     table = pd.read_csv(io.StringIO(text))
     return monthly(table.iloc[:, 0], table.iloc[:, 1])
 
 
 def read_co2(text: str) -> pd.DataFrame:
-    """Read NOAA's monthly Mauna Loa record (comment lines start with #)."""
+    """Read NOAA's monthly Mauna Loa record (comment lines start with #).
+
+    Parameters
+    ----------
+    text : str
+        The file as downloaded.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns ``x`` (decimal year) and ``y``, as :func:`monthly` returns.
+    """
     table = pd.read_csv(io.StringIO(text), comment="#")
     dates = pd.to_datetime(dict(year=table["year"], month=table["month"], day=1))
     return monthly(dates, table["average"])
 
 
 def read_sunspots(text: str) -> pd.DataFrame:
-    """Read SILSO's monthly total sunspot number (semicolon-separated)."""
+    """Read SILSO's monthly total sunspot number (semicolon-separated).
+
+    Parameters
+    ----------
+    text : str
+        The file as downloaded.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns ``x`` (decimal year) and ``y``, as :func:`monthly` returns.
+    """
     table = pd.read_csv(io.StringIO(text), sep=";", header=None)
     dates = pd.to_datetime(dict(year=table[0], month=table[1], day=1))
     values = table[3].where(table[3] >= 0)
@@ -167,7 +200,18 @@ def read_sunspots(text: str) -> pd.DataFrame:
 
 
 def read_gistemp(text: str) -> pd.DataFrame:
-    """Read GISTEMP's global anomaly table (a year per row, a month per column)."""
+    """Read GISTEMP's global anomaly table (a year per row, a month per column).
+
+    Parameters
+    ----------
+    text : str
+        The file as downloaded.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns ``x`` (decimal year) and ``y``, as :func:`monthly` returns.
+    """
     table = pd.read_csv(io.StringIO(text), skiprows=1, na_values=["***", "****"])
     months = [
         "Jan",
