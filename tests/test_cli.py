@@ -328,3 +328,41 @@ def test_a_language_model_is_asked_at_every_level(tmp_path, capsys, monkeypatch)
     assert status == 0
     assert [m for m, _ in asked] == ["some-model", "some-model"]
     assert "'yearly'" in asked[0][1]
+
+
+def test_a_failed_search_ends_with_a_message_not_a_traceback(
+    tmp_path, monkeypatch, caplog
+):
+    """A RuntimeError of the search is logged and gives status 1.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest's temporary directory.
+    monkeypatch : pytest.MonkeyPatch
+        Makes the analysis fail.
+    caplog : pytest.LogCaptureFixture
+        Captures the message.
+    """
+    import autostat.cli as cli
+
+    def fail(*args, **kwargs):
+        """Fail like a search with no candidate that fits.
+
+        Parameters
+        ----------
+        *args, **kwargs : object
+            Ignored.
+
+        Raises
+        ------
+        RuntimeError
+            Always.
+        """
+        raise RuntimeError("no candidate structure could be fitted")
+
+    monkeypatch.setattr(cli, "analyse_file", fail)
+    path = tmp_path / "s.csv"
+    pd.DataFrame({"t": np.arange(10), "y": np.zeros(10)}).to_csv(path, index=False)
+    assert main([str(path), "--time", "t"]) == 1
+    assert "no candidate structure could be fitted" in caplog.text

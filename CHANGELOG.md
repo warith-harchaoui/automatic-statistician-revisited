@@ -9,6 +9,14 @@
   worker that exits without a readable answer warns instead of stopping the
   report. `locales/i18n.yaml` gains a `meta` section and groups its keys
   by page; the strings served stay the same.
+- The local GUI refuses a post sent by another site as well as any request
+  under a host name other than 127.0.0.1, localhost or ::1 (DNS rebinding).
+  Before, any page open in the browser could start a run on any file of the
+  machine.
+- A failed search now ends the command line with status 1 and a message
+  instead of a traceback. From the GUI it comes back as a 500 error
+  envelope. The studio logs each failed run with its traceback, then keeps
+  twenty runs at most by forgetting the oldest finished ones.
 - A versioned pre-push gate (`.githooks/pre-push`) replays the CI on the
   commit being pushed. `CONTRIBUTING.md` says how to turn it on.
 - `autostat.figures` now draws the report figures. It ports from

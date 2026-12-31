@@ -17,6 +17,9 @@ from fastapi.testclient import TestClient
 from autostat import studio
 from autostat.gui import create_gui_app
 
+#: The address the GUI serves; a client must name it, as a browser does.
+LOCAL = "http://127.0.0.1:8765"
+
 CSV = b"date,sales,store\n" + b"".join(
     f"2024-01-{d:02d},{10 + d % 7},north\n".encode() for d in range(1, 29)
 )
@@ -31,7 +34,7 @@ def client():
     fastapi.testclient.TestClient
         The client.
     """
-    return TestClient(create_gui_app())
+    return TestClient(create_gui_app(), base_url=LOCAL)
 
 
 def test_a_csv_is_read_and_its_columns_guessed():
@@ -223,3 +226,32 @@ def test_a_language_model_name_is_checked_before_the_run():
     assert run_request({"example": "01-airline"})["propose"] is None
     with pytest.raises(ValueError, match="Ollama"):
         run_request({"example": "01-airline", "propose": "x; rm -rf /"})
+
+
+def test_a_failed_run_is_logged_with_its_traceback(caplog):
+    """The page reads the error; the host's log keeps the traceback.
+
+    Parameters
+    ----------
+    caplog : pytest.LogCaptureFixture
+        Captures the log.
+    """
+    host = studio.Studio()
+    run = studio.Run("r1", {"example": None, "dataset": "gone"})
+    host._work(run)
+    assert (run.status, run.error) == ("failed", "KeyError: 'gone'")
+    assert "run r1 failed" in caplog.text
+    assert "Traceback" in caplog.text
+
+
+def test_only_finished_runs_are_forgotten():
+    """Past KEEP runs, the oldest finished go first; a live run is kept."""
+    host = studio.Studio()
+    live = studio.Run("live", {}, status="searching")
+    host.runs["live"] = live
+    for i in range(studio.KEEP):
+        host.runs[f"done{i}"] = studio.Run(f"done{i}", {}, status="done")
+    host.forget_old_runs()
+    assert len(host.runs) == studio.KEEP
+    assert "live" in host.runs
+    assert "done0" not in host.runs

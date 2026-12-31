@@ -20,7 +20,7 @@ What it produces
     On standard output: the structure, its BIC (Bayesian information
     criterion), one summary per component and the report path; or one JSON
     object with ``--json``. Exit status 0 on success, 2 on invalid input
-    (Click's usage-error status).
+    (Click's usage-error status), 1 when the search or a compiler fails.
 
 Author
 ------
@@ -46,6 +46,8 @@ LOGGER = logging.getLogger("autostat")
 
 #: Exit status for invalid input, as Click uses for usage errors.
 EXIT_INVALID = 2
+#: Exit status when the search or a compiler fails on valid input.
+EXIT_FAILED = 1
 
 
 @click.command(
@@ -211,7 +213,8 @@ def command(
     Returns
     -------
     int
-        0 on success, :data:`EXIT_INVALID` on invalid input.
+        0 on success, :data:`EXIT_INVALID` on invalid input,
+        :data:`EXIT_FAILED` when the search or a compiler fails.
     """
     # stderr, so --json leaves stdout to the one JSON object. Like the
     # basicConfig it replaces, a host that configured logging (the GUI, the
@@ -253,6 +256,9 @@ def command(
     except (OSError, ValueError) as error:
         LOGGER.error("autostat: %s", error)
         return EXIT_INVALID
+    except RuntimeError as error:  # the search or a compiler failed
+        LOGGER.error("autostat: %s", error)
+        return EXIT_FAILED
     if as_json:
         payload = {
             "structure": outcome.structure,

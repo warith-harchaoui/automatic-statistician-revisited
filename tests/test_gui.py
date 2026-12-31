@@ -16,6 +16,9 @@ from fastapi.testclient import TestClient
 from autostat.cli import command
 from autostat.gui import create_gui_app, page, run_options, strings
 
+#: The address the GUI serves; a client must name it, as a browser does.
+LOCAL = "http://127.0.0.1:8765"
+
 #: A stand-in Tailwind CLI: writes one rule per class it finds in the content.
 STAND_IN_CLI = """\
 import glob, json, re, sys
@@ -65,7 +68,7 @@ def client():
     fastapi.testclient.TestClient
         The client.
     """
-    return TestClient(create_gui_app())
+    return TestClient(create_gui_app(), base_url=LOCAL)
 
 
 def test_the_page_covers_every_option_of_the_command():
@@ -188,6 +191,77 @@ def test_the_page_is_built_once_per_host(monkeypatch):
 
     built = []
     monkeypatch.setattr(gui, "page", lambda: built.append(1) or "page")
-    host = TestClient(gui.create_gui_app())
+    host = TestClient(gui.create_gui_app(), base_url=LOCAL)
     assert [host.get("/form").text, host.get("/form").text] == ["page", "page"]
     assert len(built) == 1
+
+
+def test_a_page_reached_under_another_host_name_is_refused():
+    """DNS rebinding: a foreign name pointed at 127.0.0.1 gets nothing."""
+    host = TestClient(create_gui_app(), base_url="http://attacker.example:8765")
+    assert host.get("/i18n.json").status_code == 403
+
+
+@pytest.mark.parametrize("route", ["/run", "/api/runs", "/api/datasets"])
+def test_a_post_from_another_site_is_refused(client, route):
+    """A page on another site cannot start a run or load a file here.
+
+    Parameters
+    ----------
+    client : fastapi.testclient.TestClient
+        The fixture.
+    route : str
+        A route that acts.
+    """
+    attack = {"Origin": "https://attacker.example", "Content-Type": "text/plain"}
+    response = client.post(route, content=b'{"path": "x.csv"}', headers=attack)
+    assert response.status_code == 403
+
+
+def test_a_post_from_the_page_itself_goes_through(client):
+    """The page's own origin, any loopback spelling, reaches the route.
+
+    Parameters
+    ----------
+    client : fastapi.testclient.TestClient
+        The fixture.
+    """
+    for origin in (LOCAL, "http://localhost:8765"):
+        response = client.post("/run", json={}, headers={"Origin": origin})
+        assert response.status_code == 422
+
+
+def test_a_failed_run_answers_with_an_error_envelope(client, monkeypatch):
+    """A run that fails returns 500 with its message, not a bare crash.
+
+    Parameters
+    ----------
+    client : fastapi.testclient.TestClient
+        The fixture.
+    monkeypatch : pytest.MonkeyPatch
+        Makes the analysis fail.
+    """
+    import autostat.gui as gui
+
+    def fail(**kwargs):
+        """Fail like a search with no candidate that fits.
+
+        Parameters
+        ----------
+        **kwargs : object
+            Ignored.
+
+        Raises
+        ------
+        RuntimeError
+            Always.
+        """
+        raise RuntimeError("no candidate structure could be fitted")
+
+    monkeypatch.setattr(gui, "analyse_file", fail)
+    response = client.post("/run", json={"path": "x.csv"})
+    assert response.status_code == 500
+    assert response.json()["error"] == {
+        "code": "failed",
+        "message": "no candidate structure could be fitted",
+    }

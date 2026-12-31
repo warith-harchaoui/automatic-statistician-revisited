@@ -59,6 +59,8 @@ from .model import posterior
 from .propose import Proposer, ollama
 from .search import Experiment, SearchResult, search
 
+LOGGER = logging.getLogger(__name__)
+
 #: Largest table the studio accepts, in bytes.
 MAX_UPLOAD = 50_000_000
 
@@ -501,6 +503,7 @@ def payload(
         written = report.formula()
         formula = {"model": written.model, "laws": list(written.laws)}
     except Exception:  # a formula is a bonus: never lose a search to it
+        LOGGER.exception("no formula for %s", name)
         formula = None
     models = [m for level in result.levels for m in level]
     return {
@@ -599,10 +602,18 @@ class Studio:
             raise ValueError("this dataset is no longer loaded; load it again")
         run = Run(uuid.uuid4().hex, request)
         self.runs[run.id] = run
-        while len(self.runs) > KEEP:
-            self.runs.pop(next(iter(self.runs)))
+        self.forget_old_runs()
         threading.Thread(target=self._work, args=(run,), daemon=True).start()
         return run
+
+    def forget_old_runs(self) -> None:
+        """Keep at most :data:`KEEP` runs, dropping the oldest finished first.
+
+        A queued or running run is never dropped: the page still polls it.
+        """
+        finished = [k for k, r in self.runs.items() if r.status in ("done", "failed")]
+        while len(self.runs) > KEEP and finished:
+            self.runs.pop(finished.pop(0))
 
     def _work(self, run: Run) -> None:
         """Search, describe and keep the payload; record any failure.
@@ -670,6 +681,7 @@ class Studio:
                     run.result["best_was_proposed"] = best in proposed
             run.status = "done"
         except Exception as error:  # the page shows it rather than hanging
+            LOGGER.exception("run %s failed", run.id)
             run.error = f"{type(error).__name__}: {error}"
             run.status = "failed"
 

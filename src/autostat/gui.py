@@ -40,6 +40,7 @@ from collections.abc import Sequence
 from importlib import resources
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import click
 import os_helper as osh
@@ -228,6 +229,59 @@ def run_options(fields: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+#: Names under which this machine reaches its own GUI.
+LOOPBACK_NAMES = frozenset({"127.0.0.1", "localhost", "::1"})
+
+#: Methods that read only; every other one acts and must come from the page.
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
+def is_loopback(netloc: str) -> bool:
+    """Tell whether a ``host[:port]`` names this machine.
+
+    Parameters
+    ----------
+    netloc : str
+        A Host header, or the host part of an Origin.
+
+    Returns
+    -------
+    bool
+        True for 127.0.0.1, localhost or ::1, whatever the port.
+    """
+    name = urlsplit(f"//{netloc}").hostname or ""
+    return name in LOOPBACK_NAMES
+
+
+def refusal(scope_host: str, origin: str | None, method: str) -> str | None:
+    """Say why a request must not reach the GUI, or None when it may.
+
+    The GUI listens on 127.0.0.1 with no login, so any web page the user
+    opens could otherwise drive it: a cross-site form post starts a run on
+    any file, a rebound DNS name reads the answers.
+
+    Parameters
+    ----------
+    scope_host : str
+        The request's Host header.
+    origin : str or None
+        Its Origin header; browsers send one with every cross-site post.
+    method : str
+        Its HTTP method.
+
+    Returns
+    -------
+    str or None
+        The reason for a 403, or None.
+    """
+    if not is_loopback(scope_host):
+        return f"this GUI answers on 127.0.0.1 only, not {scope_host!r}"
+    acts = method not in SAFE_METHODS
+    if acts and origin is not None and not is_loopback(urlsplit(origin).netloc):
+        return f"requests from {origin!r} are refused"
+    return None
+
+
 def create_gui_app() -> FastAPI:
     """Build the local host: the page, its script, its strings and the runs.
 
@@ -237,6 +291,34 @@ def create_gui_app() -> FastAPI:
         The application, meant for 127.0.0.1 only.
     """
     host = FastAPI(title="autostat GUI", version=__version__, docs_url=None)
+
+    @host.middleware("http")
+    async def loopback_only(request: Request, call_next: Any) -> Response:
+        """Refuse a foreign Host, or a foreign Origin on a request that acts.
+
+        Parameters
+        ----------
+        request : fastapi.Request
+            The incoming request.
+        call_next : callable
+            The rest of the application.
+
+        Returns
+        -------
+        fastapi.responses.Response
+            A 403 error envelope, or the route's answer.
+        """
+        reason = refusal(
+            request.headers.get("host", ""),
+            request.headers.get("origin"),
+            request.method,
+        )
+        if reason is not None:
+            return JSONResponse(
+                {"error": {"code": "forbidden", "message": reason}}, 403
+            )
+        return await call_next(request)
+
     runs: dict[str, tuple[Path, list[str]]] = {}
     # Generating the page compiles its stylesheet: once per host, not per visit.
     built: list[str] = []
@@ -303,6 +385,10 @@ def create_gui_app() -> FastAPI:
         except (OSError, ValueError) as error:
             return JSONResponse(
                 {"error": {"code": "invalid_input", "message": str(error)}}, 422
+            )
+        except RuntimeError as error:  # the search or a compiler failed
+            return JSONResponse(
+                {"error": {"code": "failed", "message": str(error)}}, 500
             )
         run_id = uuid.uuid4().hex
         folder = Path(outcome.report).parent if outcome.report else Path()
