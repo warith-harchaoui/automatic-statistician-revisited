@@ -51,6 +51,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+import os_helper as osh
 
 from . import kernels as ff
 from .model import GPModel, posterior
@@ -465,33 +466,43 @@ def symbolic_form(u: np.ndarray, curve: np.ndarray) -> tuple[str, float] | None:
     }
     worker = Path(__file__).with_name("_pysr_worker.py")
     try:
-        done = subprocess.run(
+        done = osh.system(
             [sys.executable, str(worker)],
-            input=json.dumps(request),
-            capture_output=True,
-            text=True,
+            stdin=json.dumps(request),
             timeout=SYMBOLIC_TIMEOUT_SECONDS,
+            check_exitcode=False,
+            log=False,
         )
     except subprocess.TimeoutExpired:
         warnings.warn(
             "PySR timed out: the component keeps its covariance", stacklevel=2
         )
         return None
-    if done.returncode == 3:
+    if done["code"] == 3:
         warnings.warn(
             "PySR not found (pip install 'automatic-statistician-revisited[symbolic]'): "
             "smooth components keep their covariance as their formula",
             stacklevel=2,
         )
         return None
-    if done.returncode != 0:
+    if done["code"] != 0:
         warnings.warn(
-            f"PySR failed (status {done.returncode}): the component keeps its covariance",
+            f"PySR failed (status {done['code']}): the component keeps its covariance"
+            + (f"\n{done['err'][-300:]}" if done["err"] else ""),
             stacklevel=2,
         )
         return None
-    answer = json.loads(done.stdout.strip().splitlines()[-1])
-    return None if answer["latex"] is None else (answer["latex"], float(answer["gap"]))
+    try:
+        # The answer is the last line: Julia may print before it.
+        answer = json.loads(done["out"].strip().splitlines()[-1])
+        latex, gap = answer["latex"], answer["gap"]
+    except (IndexError, ValueError, KeyError, TypeError):
+        warnings.warn(
+            "PySR gave no readable answer: the component keeps its covariance",
+            stacklevel=2,
+        )
+        return None
+    return None if latex is None else (latex, float(gap))
 
 
 def polynomial_degree(kernel: ff.Kernel) -> int | None:

@@ -34,14 +34,14 @@ Warith Harchaoui <warithmetics@deraison.ai>
 
 from __future__ import annotations
 
-import json
 import logging
 import math
 import re
-import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
+
+import os_helper as osh
 
 from . import kernels as ff
 
@@ -464,18 +464,18 @@ def ollama(
         str
             The model's text.
         """
-        body = json.dumps(
-            {
+        response = osh.http_request(
+            f"{host}/api/generate",
+            json={
                 "model": model,
                 "prompt": text,
                 "stream": False,
                 "options": {"temperature": temperature},
-            }
-        ).encode()
-        request = urllib.request.Request(
-            f"{host}/api/generate", body, {"Content-Type": "application/json"}
+            },
+            timeout=timeout,
         )
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return json.loads(response.read())["response"]
+        # An error status comes back as an answer: raise it as OSError,
+        # as urllib's HTTPError did.
+        return response.raise_for_status().json()["response"]
 
     return ask

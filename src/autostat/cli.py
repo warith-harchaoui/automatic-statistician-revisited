@@ -36,6 +36,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import click
+import os_helper as osh
 
 from . import __version__
 from .describe import REPORT_FORMATS
@@ -212,7 +213,16 @@ def command(
     int
         0 on success, :data:`EXIT_INVALID` on invalid input.
     """
-    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
+    # stderr, so --json leaves stdout to the one JSON object. Like the
+    # basicConfig it replaces, a host that configured logging (the GUI, the
+    # API, pytest) keeps its own handlers.
+    if not logging.getLogger().handlers:
+        osh.init_logging(
+            level=logging.INFO,
+            stdout=False,
+            log_format="%(message)s",
+            capture_warnings=False,
+        )
     try:
         context = None
         if context_path is not None:

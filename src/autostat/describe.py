@@ -38,8 +38,8 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import logging
 import math
-import shutil
 import subprocess
 import tempfile
 import warnings
@@ -49,6 +49,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import os_helper as osh
 from scipy import stats
 
 from . import kernels as ff
@@ -57,6 +58,16 @@ from .figures import gaussian_process, loss_curve
 from .formula import Formula, formula
 from .model import GPModel, posterior
 from .stopping import SearchPath, findings
+
+LOGGER = logging.getLogger(__name__)
+
+#: Seconds a compiler may run before it counts as failed. A report takes
+#: tens of seconds; a LibreOffice that hangs would otherwise hold the
+#: machine-wide lock below forever.
+COMPILE_TIMEOUT_SECONDS = 600.0
+#: Seconds a conversion waits for another process's lock: longer than two
+#: attempts of the slowest conversion, so a live holder is always waited for.
+LOCK_WAIT_SECONDS = 3 * COMPILE_TIMEOUT_SECONDS
 
 POLY_NAMES = ["linear", "quadratic", "cubic", "quartic", "quintic"]
 ORDINALS = [
@@ -1117,7 +1128,7 @@ def compile_markdown(source: Path) -> Path | None:
     pathlib.Path or None
         The PDF, or None when md2star is not installed (a warning says so).
     """
-    exe = shutil.which("md2pdf")
+    exe = osh.which("md2pdf")
     if exe is None:
         warnings.warn(
             "md2pdf not found (pip install md2star): the Markdown report is "
@@ -1134,7 +1145,8 @@ def compile_markdown(source: Path) -> Path | None:
     with _machine_lock("md2pdf"):
         try:
             _run(command, source.parent)
-        except RuntimeError:
+        except RuntimeError as first:
+            LOGGER.warning("md2pdf failed once, retrying: %s", first)
             _run(command, source.parent)
     return target
 
@@ -1152,21 +1164,19 @@ def _machine_lock(name: str) -> Iterator[None]:
     Yields
     ------
     None
-        While the lock is held. Where ``fcntl`` is missing (Windows), no lock
-        is taken.
+        While the lock is held, on POSIX and Windows alike. A holder still
+        busy after :data:`LOCK_WAIT_SECONDS` is presumed stuck: a warning says
+        so and the block runs without the lock.
     """
-    try:
-        import fcntl
-    except ImportError:  # pragma: no cover - Windows
-        yield
-        return
     path = Path(tempfile.gettempdir()) / f"autostat-{name}.lock"
-    with path.open("w") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    with osh.file_lock(str(path), wait_s=LOCK_WAIT_SECONDS) as held:
+        if not held:
+            LOGGER.warning(
+                "%s still locked after %.0f s: running without the lock",
+                path,
+                LOCK_WAIT_SECONDS,
+            )
+        yield
 
 
 def compile_latex(source: Path) -> Path | None:
@@ -1182,7 +1192,7 @@ def compile_latex(source: Path) -> Path | None:
     pathlib.Path or None
         The PDF, or None when ``latexmk`` is not installed (a warning says so).
     """
-    exe = shutil.which("latexmk")
+    exe = osh.which("latexmk")
     if exe is None:
         warnings.warn(
             "latexmk not found (install a TeX distribution): the LaTeX report "
@@ -1211,11 +1221,23 @@ def _run(command: list[str], cwd: Path) -> None:
     Raises
     ------
     RuntimeError
-        When the command exits with a non-zero status.
+        When the command exits with a non-zero status or runs longer than
+        :data:`COMPILE_TIMEOUT_SECONDS`.
     """
-    done = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
-    if done.returncode != 0:
-        tail = "\n".join((done.stdout + done.stderr).splitlines()[-20:])
+    try:
+        done = osh.system(
+            command,
+            cwd=cwd,
+            check_exitcode=False,
+            timeout=COMPILE_TIMEOUT_SECONDS,
+            log=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(
+            f"{command[0]} ran past {COMPILE_TIMEOUT_SECONDS:.0f} s in {cwd}"
+        ) from error
+    if done["code"] != 0:
+        tail = "\n".join((done["out"] + done["err"]).splitlines()[-20:])
         raise RuntimeError(f"{command[0]} failed in {cwd}:\n{tail}")
 
 

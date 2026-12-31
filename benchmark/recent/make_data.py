@@ -18,9 +18,9 @@ What this script does
     carbon dioxide at Mauna Loa (NOAA), the sunspot number (SILSO) and the
     global temperature anomaly (NASA GISTEMP).
 
-    Every download goes through one HTTP session with a pause of 2 to 4
-    seconds, drawn at random, between requests, with an honest User-Agent;
-    the first refusal stops the script. Each source file's URL, retrieval
+    Every download is one request with a pause of 2 to 4 seconds, drawn at
+    random, before it, with an honest User-Agent; the first refusal stops
+    the script. Each source file's URL, retrieval
     date and SHA-256 go to ``provenance.json``.
 
 What it produces
@@ -36,7 +36,6 @@ Warith Harchaoui <warithmetics@deraison.ai>
 from __future__ import annotations
 
 import datetime as dt
-import hashlib
 import io
 import json
 import random
@@ -44,8 +43,8 @@ import sys
 import time
 from pathlib import Path
 
+import os_helper as osh
 import pandas as pd
-import requests
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "data" / "recent.parquet"
@@ -81,13 +80,11 @@ class Refused(RuntimeError):
     """A source refused a request; nothing more is asked of any server."""
 
 
-def fetch(session: requests.Session, url: str, record: list[dict]) -> str:
+def fetch(url: str, record: list[dict]) -> str:
     """Download one file after a random pause, recording its provenance.
 
     Parameters
     ----------
-    session : requests.Session
-        The one session every request goes through.
     url : str
         The file.
     record : list of dict
@@ -105,16 +102,17 @@ def fetch(session: requests.Session, url: str, record: list[dict]) -> str:
     """
     time.sleep(random.uniform(2.0, 4.0))
     try:
-        response = session.get(url, timeout=60)
-    except requests.RequestException as error:
+        response = osh.http_request(url, headers={"User-Agent": AGENT}, timeout=60)
+    except OSError as error:
         raise Refused(f"{url}: {error}") from error
-    if response.status_code != 200:
-        raise Refused(f"{url}: HTTP {response.status_code}")
+    if response.status != 200:
+        raise Refused(f"{url}: HTTP {response.status}")
     record.append(
         {
             "url": url,
             "retrieved": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
-            "sha256": hashlib.sha256(response.content).hexdigest(),
+            # Named explicitly: os-helper's own default digest is BLAKE2b.
+            "sha256": osh.hash_bytes(response.body, algorithm="sha256"),
         }
     )
     return response.text
@@ -280,26 +278,20 @@ def main() -> int:
     int
         0 on success, 1 when a source refused (nothing is written).
     """
-    session = requests.Session()
-    session.headers["User-Agent"] = AGENT
     record: list[dict] = []
     frames = []
     try:
         for name, code in FRED.items():
-            text = fetch(session, FRED_URL.format(code), record)
+            text = fetch(FRED_URL.format(code), record)
             frames.append(split(name, read_fred(text), 1 if name in NO_SEASON else 12))
+        frames.append(split("co2-mauna-loa", read_co2(fetch(CO2_URL, record)), 12))
         frames.append(
-            split("co2-mauna-loa", read_co2(fetch(session, CO2_URL, record)), 12)
-        )
-        frames.append(
-            split(
-                "sunspot-number", read_sunspots(fetch(session, SUNSPOT_URL, record)), 1
-            )
+            split("sunspot-number", read_sunspots(fetch(SUNSPOT_URL, record)), 1)
         )
         frames.append(
             split(
                 "global-temperature",
-                read_gistemp(fetch(session, GISTEMP_URL, record)),
+                read_gistemp(fetch(GISTEMP_URL, record)),
                 1,
             )
         )

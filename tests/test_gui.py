@@ -11,7 +11,6 @@ import re
 import sys
 
 import pytest
-import yaml
 from fastapi.testclient import TestClient
 
 from autostat.cli import command
@@ -99,13 +98,16 @@ def test_the_run_panel_classes_are_compiled_into_the_page():
 
 
 def test_every_language_has_every_key():
-    """English and French translate the same keys."""
-    from importlib import resources
+    """English and French translate the same keys, with the same placeholders."""
+    from autostat.gui import locales
 
-    table = yaml.safe_load(
-        resources.files("autostat").joinpath("locales/i18n.yaml").read_text()
-    )
-    assert all(set(by_lang) == {"en", "fr"} for by_lang in table.values())
+    table = locales()
+    assert table.supported_locales == ["en", "fr"]
+    assert table.problems() == []
+    for section in table.sections():
+        assert all(
+            set(by_lang) == {"en", "fr"} for by_lang in table.section(section).values()
+        )
 
 
 def test_an_unknown_language_falls_back_to_english():

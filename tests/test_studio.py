@@ -12,7 +12,6 @@ import time
 import numpy as np
 import pandas as pd
 import pytest
-import yaml
 from fastapi.testclient import TestClient
 
 from autostat import studio
@@ -87,6 +86,8 @@ def test_every_string_of_the_page_exists_in_both_languages():
     import re
     from importlib import resources
 
+    from autostat.gui import locales
+
     static = resources.files("autostat").joinpath("static")
     used = set()
     for name in ("studio.html", "studio.js"):
@@ -94,10 +95,10 @@ def test_every_string_of_the_page_exists_in_both_languages():
         used |= set(re.findall(r'data-i18n(?:-label)?="(studio\.\w+)"', text))
         used |= set(re.findall(r't\("(studio\.\w+)"', text))
         used |= set(re.findall(r'"(studio\.\w+)"\]', text))
-    table = yaml.safe_load(
-        resources.files("autostat").joinpath("locales/i18n.yaml").read_text()
+    studio = locales().section("studio")
+    missing = sorted(
+        k for k in used if not {"en", "fr"} <= set(studio.get(k.split(".", 1)[1], {}))
     )
-    missing = sorted(k for k in used if not {"en", "fr"} <= set(table.get(k, {})))
     assert not missing
 
 

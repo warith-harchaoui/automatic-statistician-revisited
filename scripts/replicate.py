@@ -36,6 +36,7 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
+import os_helper as osh
 import pandas as pd
 import torch
 
@@ -100,7 +101,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         0 on completion.
     """
     args = make_parser().parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
+    # stderr, so stdout stays free for what the script prints.
+    osh.init_logging(
+        level=logging.INFO,
+        stdout=False,
+        log_format="%(message)s",
+        capture_warnings=False,
+    )
     args.out.mkdir(parents=True, exist_ok=True)
     rows = []
     for name in args.only or benchmarks.names():

@@ -30,6 +30,7 @@ Warith Harchaoui <warithmetics@deraison.ai>
 
 from __future__ import annotations
 
+import functools
 import re
 import sys
 import threading
@@ -41,7 +42,7 @@ from pathlib import Path
 from typing import Any
 
 import click
-import yaml
+import os_helper as osh
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
@@ -62,8 +63,22 @@ HIDDEN_FIELDS = ("version", "as_json")
 _FOOTER = re.compile(r"<footer\b.*?</footer>", re.S)
 
 
+@functools.cache
+def locales() -> osh.Locales:
+    """Read ``locales/i18n.yaml`` once, checked as it is read.
+
+    Returns
+    -------
+    os_helper.Locales
+        The sections of strings, with their default and supported languages.
+    """
+    source = resources.files("autostat").joinpath("locales/i18n.yaml")
+    with resources.as_file(source) as path:
+        return osh.Locales.from_path(path)
+
+
 def strings(lang: str) -> dict[str, str]:
-    """Read the run panel's strings in one language, English as fallback.
+    """Read the GUI's strings in one language, English as fallback.
 
     Parameters
     ----------
@@ -73,11 +88,17 @@ def strings(lang: str) -> dict[str, str]:
     Returns
     -------
     dict of str to str
-        Text by key.
+        Text by ``section.key``, the ids the pages carry.
     """
-    source = resources.files("autostat").joinpath("locales/i18n.yaml").read_text()
-    table = yaml.safe_load(source)
-    return {key: by_lang.get(lang, by_lang["en"]) for key, by_lang in table.items()}
+    table = locales()
+    # A language the file lacks reads the default one, without one fallback
+    # warning per key.
+    wanted = lang if lang in table.supported_locales else table.default_locale
+    return {
+        f"{section}.{key}": table.text(section, key, wanted)
+        for section in table.sections()
+        for key in table.section(section)
+    }
 
 
 def _replace_once(pattern: re.Pattern[str], new: str, html: str) -> str:

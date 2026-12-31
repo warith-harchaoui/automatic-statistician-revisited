@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The package now depends on `os-helper>=5.1.0`. It runs the compilers and
+  the PySR worker, takes the machine lock around md2pdf, calls Ollama and
+  reads the GUI strings. The lock now holds on Windows too. A compiler that
+  hangs fails after 600 s instead of holding the lock forever. A PySR
+  worker that exits without a readable answer warns instead of stopping the
+  report. `locales/i18n.yaml` gains a `meta` section and groups its keys
+  by page; the strings served stay the same.
 - `autostat.figures` now draws the report figures. It ports from
   `sprezzature-figures` the five kinds the reports use. That package has no
   public release, so the repository could not be installed from PyPI. The

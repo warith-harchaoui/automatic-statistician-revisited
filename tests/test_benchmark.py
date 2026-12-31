@@ -94,3 +94,125 @@ def test_close_methods_on_few_series_cannot_be_ranked():
     assert resolved["tied"].all()
     assert 0 < resolved.loc["y", "p_best"] < 1
     assert (resolved["low"] <= resolved["high"]).all()
+
+
+def _script(name: str, path: Path):
+    """Import a benchmark script as a module.
+
+    Parameters
+    ----------
+    name : str
+        Module name to register.
+    path : pathlib.Path
+        The script.
+
+    Returns
+    -------
+    module
+        The executed script.
+    """
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_rebuild_hashes_its_inputs_in_sha256(tmp_path):
+    """``make_parquet.sha256`` is SHA-256: its digests are published in JSON.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest's temporary directory.
+    """
+    import hashlib
+
+    make_parquet = _script("make_parquet", ROOT / "benchmark" / "make_parquet.py")
+    path = tmp_path / "input.bin"
+    path.write_bytes(bytes(range(256)) * 5000)
+    assert make_parquet.sha256(path) == hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@pytest.fixture
+def source():
+    """Serve one file on a free local port; the test sets the status.
+
+    Yields
+    ------
+    tuple
+        The file's URL, then a dict holding the ``status``, the ``body`` and
+        the ``agent`` of the last request.
+    """
+    import http.server
+    import threading
+
+    state: dict = {"status": 200, "body": b"date,value\n2026-01-01,1.5\n"}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            """Serve the file with the status the test set."""
+            state["agent"] = self.headers["User-Agent"]
+            self.send_response(state["status"])
+            self.send_header("Content-Length", str(len(state["body"])))
+            self.end_headers()
+            self.wfile.write(state["body"])
+
+        def log_message(self, *args):
+            """Keep the test output quiet.
+
+            Parameters
+            ----------
+            *args : object
+                The format and its values, unused.
+            """
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/series.csv", state
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_download_records_its_sha256_and_sends_the_agent(source, monkeypatch):
+    """Provenance keeps the SHA-256 of the bytes served; the User-Agent is honest.
+
+    Parameters
+    ----------
+    source : tuple
+        A local file server.
+    monkeypatch : pytest.MonkeyPatch
+        Removes the pause between requests.
+    """
+    import hashlib
+
+    make_data = _script("make_data", ROOT / "benchmark" / "recent" / "make_data.py")
+    monkeypatch.setattr(make_data.time, "sleep", lambda _: None)
+    url, state = source
+    record: list[dict] = []
+    assert make_data.fetch(url, record) == state["body"].decode()
+    assert record[0]["sha256"] == hashlib.sha256(state["body"]).hexdigest()
+    assert record[0]["url"] == url
+    assert state["agent"] == make_data.AGENT
+
+
+def test_a_refused_download_stops_the_build(source, monkeypatch):
+    """An HTTP error is a refusal: nothing more is asked of any server.
+
+    Parameters
+    ----------
+    source : tuple
+        A local file server.
+    monkeypatch : pytest.MonkeyPatch
+        Removes the pause between requests.
+    """
+    make_data = _script("make_data", ROOT / "benchmark" / "recent" / "make_data.py")
+    monkeypatch.setattr(make_data.time, "sleep", lambda _: None)
+    url, state = source
+    state["status"] = 503
+    record: list[dict] = []
+    with pytest.raises(make_data.Refused, match="503"):
+        make_data.fetch(url, record)
+    assert record == []

@@ -186,15 +186,34 @@ def test_a_missing_or_failing_pysr_leaves_the_covariance(monkeypatch):
     monkeypatch : pytest.MonkeyPatch
         Replaces the worker's process.
     """
-    import subprocess
-
     from autostat import formula as module
 
     for status in (3, 1):
-        finished = subprocess.CompletedProcess([], status, "", "")
-        monkeypatch.setattr(module.subprocess, "run", lambda *a, r=finished, **k: r)
+        finished = {"out": "", "err": "", "code": status}
+        monkeypatch.setattr(module.osh, "system", lambda *a, r=finished, **k: r)
         with pytest.warns(UserWarning, match="PySR"):
             assert module.symbolic_form(np.arange(3.0), np.arange(3.0)) is None
+
+
+@pytest.mark.parametrize("stdout", ["", "Julia noise, no JSON", '{"gap": 0.1}'])
+def test_a_worker_that_succeeds_without_an_answer_leaves_the_covariance(
+    monkeypatch, stdout
+):
+    """Status 0 with no readable answer warns like any other PySR failure.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Replaces the worker's process.
+    stdout : str
+        What the worker printed: nothing, noise, or JSON without a formula.
+    """
+    from autostat import formula as module
+
+    finished = {"out": stdout, "err": "", "code": 0}
+    monkeypatch.setattr(module.osh, "system", lambda *a, **k: finished)
+    with pytest.warns(UserWarning, match="PySR"):
+        assert module.symbolic_form(np.arange(3.0), np.arange(3.0)) is None
 
 
 def test_only_smooth_components_go_to_symbolic_regression():

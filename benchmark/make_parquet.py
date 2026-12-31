@@ -32,7 +32,6 @@ Warith Harchaoui <warithmetics@deraison.ai>
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import logging
 import sys
@@ -40,6 +39,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
+import os_helper as osh
 import pandas as pd
 
 LOGGER = logging.getLogger("make_parquet")
@@ -80,7 +80,7 @@ def sha256(path: Path) -> str:
     str
         Hexadecimal SHA-256.
     """
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return osh.sha256_file(str(path))
 
 
 def upstream_files(root: Path) -> list[str]:
@@ -214,7 +214,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--record", action="store_true", help="write the hashes instead of checking"
     )
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
+    # stderr, so stdout stays free for what the script prints.
+    osh.init_logging(
+        level=logging.INFO,
+        stdout=False,
+        log_format="%(message)s",
+        capture_warnings=False,
+    )
     root = args.checkout.resolve()
 
     hashes = {name: sha256(root / name) for name in upstream_files(root)}

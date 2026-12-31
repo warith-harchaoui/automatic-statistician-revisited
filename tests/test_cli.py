@@ -8,6 +8,7 @@ Warith Harchaoui <warithmetics@deraison.ai>
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import click
 import numpy as np
@@ -131,6 +132,41 @@ def test_a_run_prints_one_json_object(tmp_path, capsys):
         ["bic", "components", "formula", "pdf", "report", "search_path", "structure"],
     )
     assert payload["report"].endswith("report.tex")
+
+
+def test_the_log_goes_to_stderr_and_stdout_stays_one_json_object(tmp_path):
+    """Run as a program, the command logs on stderr only: --json output parses.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest's temporary directory.
+    """
+    import os
+    import subprocess
+    import sys
+
+    path = tmp_path / "s.csv"
+    t = np.arange(40)
+    pd.DataFrame({"t": t, "y": np.sin(t / 3.0)}).to_csv(path, index=False)
+    argv = [str(path), "--time", "t", "--max-depth", "1", "--n-jobs", "1"]
+    argv += ["--no-check", "--no-pdf", "--json", "--out", str(tmp_path / "out")]
+    import autostat
+
+    src = str(Path(autostat.__file__).parents[1])
+    env = {
+        **os.environ,
+        "PYTHONPATH": src + os.pathsep + os.environ.get("PYTHONPATH", ""),
+    }
+    done = subprocess.run(
+        [sys.executable, "-m", "autostat", *argv],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert done.returncode == 0, done.stderr
+    assert "structure" in json.loads(done.stdout)
+    assert done.stderr.strip(), "the search logs nothing on stderr"
 
 
 def test_importing_the_library_loads_no_surface():

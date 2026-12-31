@@ -62,7 +62,6 @@ import argparse
 import json
 import logging
 import sys
-import tempfile
 import time
 import warnings
 from collections.abc import Callable, Sequence
@@ -71,6 +70,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import os_helper as osh
 import pandas as pd
 
 LOGGER = logging.getLogger("benchmark")
@@ -378,25 +378,28 @@ def pysr(s: Series) -> Forecast:
     from pysr import PySRRegressor
 
     x_train, x_test = _scaled_time(s)
-    model = PySRRegressor(
-        output_directory=tempfile.mkdtemp(prefix="pysr-"),
-        niterations=60,
-        binary_operators=["+", "-", "*", "/"],
-        unary_operators=["sin", "cos", "exp"],
-        maxsize=30,
-        random_state=SR_SEED,
-        deterministic=True,
-        parallelism="serial",
-        progress=False,
-        verbosity=0,
-    )
-    model.fit(x_train, s.y_train)
-    return (
-        np.asarray(model.predict(x_test), float),
-        None,
-        None,
-        {"formula": str(model.sympy())},
-    )
+    # PySR writes its hall of fame to disk; the folder goes once the
+    # forecast is read, instead of one leftover per series.
+    with osh.temporary_folder(prefix="pysr-") as folder:
+        model = PySRRegressor(
+            output_directory=folder,
+            niterations=60,
+            binary_operators=["+", "-", "*", "/"],
+            unary_operators=["sin", "cos", "exp"],
+            maxsize=30,
+            random_state=SR_SEED,
+            deterministic=True,
+            parallelism="serial",
+            progress=False,
+            verbosity=0,
+        )
+        model.fit(x_train, s.y_train)
+        return (
+            np.asarray(model.predict(x_test), float),
+            None,
+            None,
+            {"formula": str(model.sympy())},
+        )
 
 
 def gplearn(s: Series) -> Forecast:
@@ -1008,7 +1011,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         "their kept searches back)",
     )
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
+    # stderr, so stdout stays free for what the script prints.
+    osh.init_logging(
+        level=logging.INFO,
+        stdout=False,
+        log_format="%(message)s",
+        capture_warnings=False,
+    )
     global SUITE, RESULTS
     SUITE, RESULTS = args.suite, HERE / SUITES[args.suite][1]
     series = load_series()

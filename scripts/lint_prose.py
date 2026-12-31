@@ -29,11 +29,12 @@ Warith Harchaoui <warithmetics@deraison.ai>
 from __future__ import annotations
 
 import re
-import subprocess
 import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+
+import os_helper as osh
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -87,15 +88,13 @@ def tracked_files(root: Path) -> list[Path]:
         Candidate files with a prose-bearing suffix.
     """
     try:
-        listed = subprocess.run(
+        listed = osh.system(
             ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
             cwd=root,
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout.split()
+        )["out"].split()
         paths = [root / p for p in listed]
-    except (OSError, subprocess.CalledProcessError):
+    # OSError: no git; AssertionError: git failed, outside a repository.
+    except (OSError, AssertionError):
         paths = [p for p in root.rglob("*") if ".git" not in p.parts]
     return [p for p in paths if p.is_file() and p.suffix in SUFFIXES]
 

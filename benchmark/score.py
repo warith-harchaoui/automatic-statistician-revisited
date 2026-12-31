@@ -45,6 +45,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
+import os_helper as osh
 import pandas as pd
 
 LOGGER = logging.getLogger("score")
@@ -333,7 +334,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     int
         0 on success, 1 if the paper's table is not reproduced.
     """
-    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
+    # stderr, so stdout stays free for what the script prints.
+    osh.init_logging(
+        level=logging.INFO,
+        stdout=False,
+        log_format="%(message)s",
+        capture_warnings=False,
+    )
     deviation = paper_check()
     LOGGER.info("paper table reproduced to within %.2e", deviation)
     if deviation > 1e-6:

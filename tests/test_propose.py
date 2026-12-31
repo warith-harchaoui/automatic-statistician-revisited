@@ -202,3 +202,86 @@ def test_a_proposal_with_a_date_finds_the_jump():
         if getattr(k, "id", None) == "CP"
     ]
     assert any(abs(t - 2006.3) < 0.1 for t in locations)
+
+
+@pytest.fixture
+def fake_ollama():
+    """Serve ``/api/generate`` on a free local port, like an Ollama server.
+
+    Yields
+    ------
+    tuple
+        The base URL, then a dict: the test sets its ``status``; its
+        ``body`` records the last request.
+    """
+    import http.server
+    import json
+    import threading
+
+    state: dict = {"status": 200, "body": None}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            """Record the request; answer with the status the test set."""
+            length = int(self.headers["Content-Length"])
+            state["body"] = json.loads(self.rfile.read(length))
+            answer = json.dumps({"response": "SE + PER"}).encode()
+            self.send_response(state["status"])
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        def log_message(self, *args):
+            """Keep the test output quiet.
+
+            Parameters
+            ----------
+            *args : object
+                The format and its values, unused.
+            """
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}", state
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_the_ollama_client_sends_one_prompt_and_reads_the_answer(fake_ollama):
+    """The request carries model, prompt and temperature; the answer is its text.
+
+    Parameters
+    ----------
+    fake_ollama : tuple
+        A local stand-in for the Ollama server.
+    """
+    from autostat.propose import ollama
+
+    host, state = fake_ollama
+    assert ollama("m", host=host, temperature=0.3, timeout=10)("hi") == "SE + PER"
+    assert state["body"] == {
+        "model": "m",
+        "prompt": "hi",
+        "stream": False,
+        "options": {"temperature": 0.3},
+    }
+
+
+def test_an_ollama_error_status_raises_an_os_error(fake_ollama):
+    """A 5xx answer is a failure the proposer logs, never a proposal.
+
+    Parameters
+    ----------
+    fake_ollama : tuple
+        A local stand-in for the Ollama server.
+    """
+    from autostat.propose import ollama
+
+    host, state = fake_ollama
+    state["status"] = 500
+    with pytest.raises(OSError):
+        ollama("m", host=host, timeout=10)("hi")

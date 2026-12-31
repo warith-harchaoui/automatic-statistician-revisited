@@ -7,6 +7,8 @@ Warith Harchaoui <warithmetics@deraison.ai>
 
 from __future__ import annotations
 
+import importlib
+
 import pytest
 
 from autostat import describe
@@ -231,3 +233,72 @@ def test_a_product_of_very_long_lengthscales_is_described():
         400.0 - 0.5 * math.log(1 + math.exp(-200))
     )
     assert unit.lengthscale == pytest.approx(1 / math.sqrt(2))
+
+
+#: The module itself: ``autostat.describe`` the attribute is the function.
+writer = importlib.import_module("autostat.describe")
+
+
+def test_a_failing_compiler_raises_with_the_end_of_its_output(tmp_path):
+    """``_run`` turns a non-zero status into a RuntimeError quoting the output.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest's temporary directory, the compiler's working directory.
+    """
+    import sys
+
+    code = "import sys; print('page 1'); sys.exit('Undefined control sequence')"
+    with pytest.raises(RuntimeError, match=r"(?s)page 1.*Undefined control sequence"):
+        writer._run([sys.executable, "-c", code], tmp_path)
+    writer._run([sys.executable, "-c", "pass"], tmp_path)
+
+
+def test_a_hung_compiler_is_stopped(tmp_path, monkeypatch):
+    """A compiler past its time limit raises, so the machine lock is released.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Pytest's temporary directory.
+    monkeypatch : pytest.MonkeyPatch
+        Shortens the limit.
+    """
+    import sys
+
+    monkeypatch.setattr(writer, "COMPILE_TIMEOUT_SECONDS", 1.0)
+    with pytest.raises(RuntimeError, match="ran past"):
+        writer._run([sys.executable, "-c", "import time; time.sleep(20)"], tmp_path)
+
+
+def test_the_machine_lock_is_exclusive_then_gives_way(monkeypatch, caplog):
+    """Held, the lock refuses a second holder; stuck, it warns and lets the block run.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Shortens the wait.
+    caplog : pytest.LogCaptureFixture
+        Captures the warning.
+    """
+    import tempfile
+    import uuid
+    from pathlib import Path
+
+    import os_helper as osh
+
+    name = f"test-{uuid.uuid4().hex}"
+    path = Path(tempfile.gettempdir()) / f"autostat-{name}.lock"
+    monkeypatch.setattr(writer, "LOCK_WAIT_SECONDS", 0.0)
+    try:
+        with writer._machine_lock(name):
+            with osh.file_lock(str(path)) as held:
+                assert not held
+            ran = False
+            with writer._machine_lock(name):
+                ran = True
+        assert ran
+        assert "running without the lock" in caplog.text
+    finally:
+        path.unlink(missing_ok=True)

@@ -45,6 +45,7 @@ from pathlib import Path
 
 import juliacall  # noqa: F401  (must load before torch, see juliacall's warning)
 import numpy as np
+import os_helper as osh
 import pandas as pd
 
 from autostat.smc import AutoGP, HMCConfig, Particle, linear_schedule
@@ -215,7 +216,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
+    # stderr, so stdout stays free for what the script prints.
+    osh.init_logging(
+        level=logging.INFO,
+        stdout=False,
+        log_format="%(message)s",
+        capture_warnings=False,
+    )
 
     done = pd.read_parquet(args.out) if args.out.exists() else pd.DataFrame()
     rows = done.to_dict("records")
