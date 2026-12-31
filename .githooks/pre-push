@@ -94,14 +94,20 @@ for sha in ${shas[@]+"${shas[@]}"}; do
     python scripts/lint_prose.py ||
       { echo "[pre-push] prose check failed: push aborted."; exit 1; }
 
-    imported="$(python -c 'import autostat; print(autostat.__file__)')"
-    case "$imported" in
-      "$WORKTREE"/*) ;;
-      *)
-        echo "[pre-push] autostat imports from $imported, not the pushed commit: push aborted."
-        exit 1
-        ;;
-    esac
+    # Real paths on both sides: TMPDIR may end in a slash or go through a
+    # symbolic link (/var is /private/var on macOS).
+    python - "$WORKTREE" <<'PY' || exit 1
+import os
+import sys
+
+import autostat
+
+here = os.path.realpath(autostat.__file__)
+root = os.path.realpath(sys.argv[1]) + os.sep
+if not here.startswith(root):
+    print(f"[pre-push] autostat imports from {here}, not the pushed commit: push aborted.")
+    sys.exit(1)
+PY
 
     if python -c "import pytest" 2>/dev/null; then
       echo "[pre-push]   pytest -m \"not slow\"..."
