@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Pre-push gate: refuse the push when the continuous integration (CI) would be
+# red. One-time setup per clone:
+#   git config core.hooksPath .githooks
+#
+# It replays the `run:` steps of .github/workflows/ci.yml, in its order:
+#   ruff format --check, ruff check, scripts/lint_prose.py,
+#   pytest -m "not slow", then `autostat --version`.
+# They run in a throwaway detached worktree of each commit being pushed, never
+# in the working tree: untracked files of another session cannot fail the
+# push, and a fix left uncommitted cannot let a broken commit through.
+#
+# src layout: PYTHONPATH points at the worktree's src, so the tests import the
+# pushed code and not the editable install of the main checkout. The gate
+# checks the import path and stops when it differs.
+#
+# Bash 3.2 compatible (macOS): possibly-empty arrays expand as
+# ${a[@]+"${a[@]}"}.
+set -euo pipefail
+
+# Conda first: Homebrew's pytest lacks the project's plugins.
+PATH="$HOME/miniconda3/bin:$PATH"
+export PATH
+
+top="$(git rev-parse --show-toplevel)"
+
+# Credentials first: cheap, and a leak cannot be taken back once pushed.
+"$top/.githooks/secret-scan" || exit 1
+cd "$top"
+
+ZERO="0000000000000000000000000000000000000000"
+WORKTREE=""
+
+cleanup() {
+  if [ -n "$WORKTREE" ] && [ -d "$WORKTREE" ]; then
+    git worktree remove --force "$WORKTREE" >/dev/null 2>&1 || rm -rf "$WORKTREE"
+    git worktree prune >/dev/null 2>&1 || true
+  fi
+}
+trap cleanup EXIT
+
+# git feeds "<local ref> <local sha> <remote ref> <remote sha>" per ref; a
+# deletion (all-zero local sha) has no content to check.
+shas=()
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  [ -z "${local_sha:-}" ] && continue
+  [ "$local_sha" = "$ZERO" ] && continue
+  case " ${shas[*]+"${shas[*]}"} " in *" $local_sha "*) continue ;; esac
+  shas+=("$local_sha")
+done
+
+if [ "${#shas[@]}" -eq 0 ]; then
+  echo "[pre-push] nothing to publish: skipping the gate."
+  exit 0
+fi
+
+# A missing tool is announced, never silently passed over.
+have() {
+  if command -v "$1" >/dev/null 2>&1; then
+    return 0
+  fi
+  echo "[pre-push]   $1 not found: skipping its step."
+  return 1
+}
+
+for sha in ${shas[@]+"${shas[@]}"}; do
+  short="$(git rev-parse --short "$sha")"
+  echo "[pre-push] gating $short (the pushed commit, not the working tree)"
+
+  WORKTREE="$(mktemp -d "${TMPDIR:-/tmp}/autostat-prepush-XXXXXX")"
+  rmdir "$WORKTREE"
+  git worktree add --detach --quiet "$WORKTREE" "$sha" || {
+    echo "[pre-push] could not check out $short: push aborted."
+    exit 1
+  }
+
+  (
+    cd "$WORKTREE"
+    PYTHONPATH="$WORKTREE/src${PYTHONPATH:+:$PYTHONPATH}"
+    export PYTHONPATH
+
+    if have ruff; then
+      echo "[pre-push]   ruff format --check..."
+      ruff format --check src tests scripts benchmark ||
+        { echo "[pre-push] ruff format failed: push aborted."; exit 1; }
+      echo "[pre-push]   ruff check..."
+      ruff check src tests scripts benchmark ||
+        { echo "[pre-push] ruff check failed: push aborted."; exit 1; }
+    fi
+
+    have python || { echo "[pre-push] no python: push aborted."; exit 1; }
+
+    echo "[pre-push]   prose..."
+    python scripts/lint_prose.py ||
+      { echo "[pre-push] prose check failed: push aborted."; exit 1; }
+
+    imported="$(python -c 'import autostat; print(autostat.__file__)')"
+    case "$imported" in
+      "$WORKTREE"/*) ;;
+      *)
+        echo "[pre-push] autostat imports from $imported, not the pushed commit: push aborted."
+        exit 1
+        ;;
+    esac
+
+    if python -c "import pytest" 2>/dev/null; then
+      echo "[pre-push]   pytest -m \"not slow\"..."
+      python -m pytest -m "not slow" -p no:cacheprovider ||
+        { echo "[pre-push] tests failed: push aborted."; exit 1; }
+    else
+      echo "[pre-push]   pytest not found: skipping the tests."
+    fi
+
+    echo "[pre-push]   autostat --version..."
+    python -m autostat --version ||
+      { echo "[pre-push] the command line does not start: push aborted."; exit 1; }
+  ) || exit 1
+
+  cleanup
+  WORKTREE=""
+done
+
+echo "[pre-push] all green: pushing."

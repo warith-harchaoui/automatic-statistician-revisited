@@ -9,6 +9,8 @@
   worker that exits without a readable answer warns instead of stopping the
   report. `locales/i18n.yaml` gains a `meta` section and groups its keys
   by page; the strings served stay the same.
+- A versioned pre-push gate (`.githooks/pre-push`) replays the CI on the
+  commit being pushed. `CONTRIBUTING.md` says how to turn it on.
 - `autostat.figures` now draws the report figures. It ports from
   `sprezzature-figures` the five kinds the reports use. That package has no
   public release, so the repository could not be installed from PyPI. The
