@@ -72,7 +72,7 @@ noyaux de base&nbsp;:
 |---|---|
 | `SE`, exponentielle quadratique | une fonction lisse |
 | `Per`, périodique | un motif qui se répète |
-| `Lin`, linéaire | une tendance, ou une amplitude qui grandit |
+| `Lin`, linéaire | une tendance ou une amplitude qui grandit |
 | `C`, constante | un décalage |
 | `WN`, bruit blanc | le bruit de mesure |
 | `RQ`, quadratique rationnelle | des variations lisses à plusieurs échelles (préréglage 2013 seulement) |
@@ -420,7 +420,7 @@ niveau, à partir de l'étendue de la série, du contexte métier et des
 meilleures structures trouvées&nbsp;:
 `search(x, y, exp, propose=Proposer(ollama("gemma3:12b"), contexte))`. Les
 propositions sont ajustées à côté des voisines de la grammaire et le BIC seul
-décide&nbsp;; un modèle qui répond mal, ou pas du tout, laisse la recherche
+décide&nbsp;; un modèle qui répond mal ou pas du tout laisse la recherche
 telle quelle. `ollama` interroge un serveur local, si bien que rien ne quitte
 la machine. `parse` lit une structure écrite en texte, l'inverse de
 `structure_key`.
