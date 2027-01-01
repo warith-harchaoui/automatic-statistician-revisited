@@ -183,3 +183,32 @@ def test_a_small_fit_finds_a_periodic_structure_and_covers():
     inside = (y[100:] >= bounds[:, 0]) & (y[100:] <= bounds[:, 1])
     assert inside.mean() > 0.6
     assert np.isfinite(mean).all()
+
+
+def test_new_data_reweight_each_particle_by_what_it_predicted():
+    """``add_data`` adds log p(new | old) to each weight; moves keep the count.
+
+    Online updating is the part of AutoGP that needs no refit. It had no
+    test: the weight increment is checked against the two log likelihoods
+    it is defined by, then a round of structure moves reports its counts.
+    """
+    from autostat.smc import inference
+
+    rng = np.random.default_rng(0)
+    t = np.linspace(0, 4, 40)
+    y = np.sin(2 * np.pi * t / 2) + 0.1 * rng.standard_normal(len(t))
+    model = AutoGP(t[:30], y[:30], n_particles=3, seed=0, n_jobs=1)
+    t_old, y_old = model._scaled()
+    before = model.log_weights.copy()
+    model.add_data(t[30:], y[30:])
+    t_new, y_new = model._scaled()
+    expected = (
+        before
+        + inference._log_likelihoods(model.particles, model.config, t_new, y_new)
+        - inference._log_likelihoods(model.particles, model.config, t_old, y_old)
+    )
+    assert len(model.t) == 40
+    np.testing.assert_allclose(model.log_weights, expected)
+    counts = model.mcmc_structure(n_mcmc=2, n_hmc=1)
+    assert {"mh", "hmc"} <= set(counts)
+    assert len(model.particles) == 3
