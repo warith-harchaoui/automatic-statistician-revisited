@@ -243,8 +243,9 @@ def test_a_product_of_very_long_lengthscales_is_described():
     assert unit.lengthscale == pytest.approx(1 / math.sqrt(2))
 
 
-#: The module itself: ``autostat.describe`` the attribute is the function.
-writer = importlib.import_module("autostat.describe")
+#: The module that reads the compile timeout and the lock wait at call time:
+#: patching them on the package would leave the compilers unchanged.
+writer = importlib.import_module("autostat.describe.compilers")
 
 
 def test_a_failing_compiler_raises_with_the_end_of_its_output(tmp_path):

@@ -11,13 +11,13 @@ come from `github.com/jamesrobertlloyd/gp-structure-search` (last commit
 
 | original | language | here |
 |---|---|---|
-| `flexible_function.py`: kernels, structural algebra, 2,249 lines | Python 2.7 | `kernels.py`, `model.py` |
-| GPML `cov*.m`, `infDelta.m`, `minimize.m` | MATLAB | `kernels.py` (`torch`), `model.py` (L-BFGS) |
+| `flexible_function.py`: kernels, structural algebra, 2,249 lines | Python 2.7 | `kernels/`, `model.py` |
+| GPML `cov*.m`, `infDelta.m`, `minimize.m` | MATLAB | `kernels/` (`torch`), `model.py` (L-BFGS) |
 | `grammar.py` (188 lines) and the 2013 `ONE_D_RULES` | Python 2.7 | `grammar.py` |
 | `experiment.py`, `job_controller.py`, `cblparallel` | Python 2.7, Sun Grid Engine | `search.py` (`joblib`) |
-| `component_stats_and_plots.m`, `order_by_mae_reduction.m` | MATLAB | `describe.py` |
+| `component_stats_and_plots.m`, `order_by_mae_reduction.m` | MATLAB | `describe/decompose.py`, `describe/plots.py` |
 | `checking_stats.m`, `mmdTestBoot_jl.m` | MATLAB | `checking.py` |
-| `translation.py`, 1,348 lines | Python 2.7 | `describe.py` |
+| `translation.py`, 1,348 lines | Python 2.7 | `describe/english.py`, `describe/translate.py` |
 | result files read back with `eval` | Python 2.7 | `legacy.py` (`ast`, which never executes them) |
 
 ## Kept exactly
