@@ -125,7 +125,7 @@ def rmse_table(predictions: pd.DataFrame) -> pd.DataFrame:
 def complete_forecasts(
     frame: pd.DataFrame, actual: pd.DataFrame
 ) -> tuple[pd.DataFrame, dict[str, str]]:
-    """Keep the series a method forecast in full, and say why each other one went.
+    """Keep the series a method forecast in full; say why each other one went.
 
     A series is kept when the method gave a finite prediction for every one
     of its held-out steps. Anything less is dropped whole: scored on the steps
@@ -273,6 +273,78 @@ def resolution(
     )
 
 
+def holm(pvalues: pd.Series) -> pd.Series:
+    """Holm's step-down adjustment of p-values for several comparisons.
+
+    Parameters
+    ----------
+    pvalues : pandas.Series
+        One raw p-value per comparison.
+
+    Returns
+    -------
+    pandas.Series
+        Adjusted p-values, same index: reject where below the level.
+    """
+    order = pvalues.sort_values()
+    m = len(order)
+    scaled = [(m - i) * p for i, p in enumerate(order.to_numpy())]
+    adjusted = np.minimum(1.0, np.maximum.accumulate(scaled))
+    return pd.Series(adjusted, index=order.index).reindex(pvalues.index)
+
+
+def relative_reading(
+    rmse: pd.DataFrame, base: str = "seasonal_naive", level: float = 0.05
+) -> pd.DataFrame:
+    """Rank methods against a fixed reference, with every comparison corrected.
+
+    The standardised RMSE divides by the best method on each series, so
+    adding a method changes every score; its "tied" test makes one
+    uncorrected comparison per method. This reading divides by one fixed
+    method instead and summarises by the geometric mean of the ratios,
+    which a single series cannot dominate. The leader is then compared with
+    every other method by a paired Wilcoxon test on the log ratios, with
+    Holm's correction over all of them.
+
+    Parameters
+    ----------
+    rmse : pandas.DataFrame
+        RMSE, series in rows and methods in columns, no missing value.
+    base : str, optional
+        The reference method; below 1 beats it.
+    level : float, optional
+        Family-wise error rate of the comparisons with the leader.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Per method, best first: ``relative`` (geometric mean of RMSE over the
+        reference's), ``mean_rank`` (1 is the best), ``p_holm`` (adjusted
+        p-value against the leader, NaN for the leader) and ``separated``.
+    """
+    from scipy.stats import wilcoxon
+
+    log_ratio = np.log(rmse.div(rmse[base], axis=0))
+    relative = np.exp(log_ratio.mean()).sort_values()
+    leader = relative.index[0]
+    raw = pd.Series(
+        {
+            m: wilcoxon(log_ratio[m] - log_ratio[leader]).pvalue
+            for m in relative.index[1:]
+        },
+        dtype=float,
+    )
+    adjusted = holm(raw) if len(raw) else raw
+    return pd.DataFrame(
+        {
+            "relative": relative,
+            "mean_rank": rmse.rank(axis=1).mean().reindex(relative.index),
+            "p_holm": adjusted.reindex(relative.index),
+            "separated": (adjusted < level).reindex(relative.index, fill_value=False),
+        }
+    )
+
+
 def published() -> pd.DataFrame:
     """Read the 2014 predictions, as published.
 
@@ -338,7 +410,7 @@ def convert_legacy_csv() -> list[str]:
 def failure_lines(name: str, failures: dict[str, str]) -> list[str]:
     """One Markdown bullet per distinct reason a method failed, with its series.
 
-    A reason keeps its first line only, and its absolute paths lose their
+    A reason keeps its first line only; its absolute paths lose their
     folders: the table is published, the machine it ran on is not.
 
     Parameters
@@ -389,9 +461,8 @@ def methods_2026() -> tuple[pd.DataFrame, dict[str, str], dict[str, dict]]:
             continue
         record = json.loads(path.read_text())
         table = path.with_suffix(".parquet")
-        if not table.exists():
-            continue
-        frame = pd.read_parquet(table)
+        # A record without its table ran and kept nothing: listed, not hidden.
+        frame = pd.read_parquet(table) if table.exists() else pd.DataFrame()
         if frame.empty:
             # Nothing forecast: every series is reported as not run.
             frame = pd.DataFrame(columns=["dataset", "step", "prediction"])
@@ -406,6 +477,81 @@ def methods_2026() -> tuple[pd.DataFrame, dict[str, str], dict[str, dict]]:
             "failures": {**problems, **record.get("failures", {})},
         }
     return pd.concat(frames, ignore_index=True), families, meta
+
+
+def second_reading(
+    rmse: pd.DataFrame,
+    interval: pd.DataFrame,
+    families: dict[str, str],
+    bands: dict[str, float],
+) -> list[str]:
+    """The RESULTS.md section that ranks against seasonal naive, corrected.
+
+    Parameters
+    ----------
+    rmse : pandas.DataFrame
+        RMSE of the complete methods, series in rows.
+    interval : pandas.DataFrame
+        Rows with bounds: ``method, dataset, actual, lower, upper``.
+    families : dict
+        Method to family.
+    bands : dict
+        Method to the probability its bounds enclose.
+
+    Returns
+    -------
+    list of str
+        Markdown lines, ending with a blank one.
+    """
+    reading = relative_reading(rmse)
+    leader = reading.index[0]
+    inside = (interval["actual"] >= interval["lower"]) & (
+        interval["actual"] <= interval["upper"]
+    )
+    per_series = (
+        inside.groupby([interval["method"], interval["dataset"]])
+        .mean()
+        .groupby(level="method")
+        .median()
+        if not interval.empty
+        else pd.Series(dtype=float)
+    )
+    separated = int(reading["separated"].sum())
+    lines = [
+        "## A second reading",
+        "",
+        "The standardised RMSE above divides by the best method on each",
+        "series, so adding or removing a method changes every score. Here each",
+        "RMSE is divided by that of the seasonal naive forecast instead.",
+        "Relative is the geometric mean of these ratios over the series: below",
+        "1 beats seasonal naive.",
+        "",
+        f"The leader on this reading, {leader}, is compared with every other",
+        "method by a paired Wilcoxon test on the log ratios. Holm's correction",
+        "holds the chance of any false separation to 5 % over all the",
+        f"comparisons. {separated} of the {len(reading) - 1} other methods "
+        f"{'is' if separated == 1 else 'are'} separated from the leader.",
+        "",
+        "Median coverage is each method's coverage per series, then its median",
+        "over the series, which the long series cannot dominate as they do the",
+        "pooled coverage of the table above.",
+        "",
+        "| method | family | relative | mean rank | Holm p against the leader "
+        "| separated | median coverage |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for name, row in reading.iterrows():
+        p_holm = "" if np.isnan(row["p_holm"]) else f"{row['p_holm']:.3f}"
+        cov = per_series.get(name, np.nan)
+        cov_text = "" if np.isnan(cov) else f"{cov:.2f}"
+        if cov_text and abs(bands.get(name, 0.90) - 0.90) > 1e-9:
+            cov_text += f" ({bands[name] * 100:.0f} % band)"
+        lines.append(
+            f"| {name} | {families.get(name, '')} | {row['relative']:.2f} "
+            f"| {row['mean_rank']:.1f} | {p_holm} "
+            f"| {'yes' if row['separated'] else ''} | {cov_text} |"
+        )
+    return [*lines, ""]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -526,8 +672,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "| MASE | mean MASE | MdASE | MAPE | mean MAPE | MdAPE |",
         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
+    bands = {m: meta.get(m, {}).get("band", 0.90) for m in summary.index}
     for name, row in summary.iterrows():
         cov = "" if np.isnan(row["coverage90"]) else f"{row['coverage90']:.2f}"
+        if cov and abs(bands[name] - 0.90) > 1e-9:
+            # Its bounds enclose less than 90 %: read its coverage against that.
+            cov += f" ({bands[name] * 100:.0f} % band)"
         lines.append(
             f"| {name} | {row['family']} | {row['median_standardised_rmse']:.2f} "
             f"| {row['median_low']:.2f} to {row['median_high']:.2f} "
@@ -547,6 +697,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"leader on these {len(standardised)} series: " + ", ".join(tied) + ".",
         "The order inside that group is not established by this benchmark.",
         "",
+        *second_reading(rmse[complete], interval, families, bands),
         "## Contamination and context",
         "",
         "The thirteen series have been public for decades, most of them in",

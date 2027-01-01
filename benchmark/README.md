@@ -65,7 +65,7 @@ unit in the last place off on sixteen mauna2003 values. The option
 | deep learning | N-HiTS, N-BEATS, PatchTST, trained on the one series, tuned by cross-validation | `neuralforecast` 3.3.0, CPU |
 | foundation, zero-shot | Chronos-2, Chronos-Bolt base, TimesFM 2.5, Mistral's Timestral (209 million parameters), TabPFN-TS | `chronos-forecasting` 2.3.2, `timesfm` 3.0.2, `timestral` 1.0.0, `tabpfn-time-series` 1.4.0 |
 | foundation, in context | NVIDIA KumoTabular on lagged differences, recursive | `structured-data-models` 0.2.1 |
-| structure search | this repository's 2014 and 2013 ports, ten levels | `autostat` |
+| structure search | this repository's 2014 and 2013 ports, five levels (`--max-depth 5`) | `autostat` |
 
 ## Hyper-parameters
 

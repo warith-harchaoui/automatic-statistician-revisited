@@ -1119,7 +1119,7 @@ def tex(text: str) -> str:
 def md(text: str) -> str:
     """Escape text for one line of Markdown.
 
-    Line breaks become spaces, so a name cannot open a new block, and every
+    Line breaks become spaces, so a name cannot open a new block; every
     character Markdown or HTML reads as markup is escaped.
 
     Parameters

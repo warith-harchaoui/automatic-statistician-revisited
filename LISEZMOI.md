@@ -224,27 +224,40 @@ recalcule d'abord le tableau de l'article à partir des prévisions publiées en
 - modèles classiques&nbsp;: ETS, ARIMA, Theta&nbsp;;
 - arbres de décision boostés&nbsp;: LightGBM&nbsp;;
 - réseaux profonds&nbsp;: N-HiTS, N-BEATS, PatchTST&nbsp;;
-- modèles de fondation&nbsp;: Chronos-2, Chronos-Bolt, TimesFM 2.5, TabPFN-TS,
-  NVIDIA KumoTabular&nbsp;;
+- modèles de fondation&nbsp;: Chronos-2, Chronos-Bolt, TimesFM 2.5, Timestral 1.0,
+  TabPFN-TS, NVIDIA KumoTabular&nbsp;;
 - régression symbolique&nbsp;: Eureqa (les prévisions publiées en 2014), PySR,
   gplearn&nbsp;;
 - les portages de ce dépôt.
 
 Les méthodes à hyperparamètres libres sont réglées par validation croisée à
 origine glissante sur la seule partie d'apprentissage, avec skrub et skore.
-Les prévisions de 2014 finissent cinquièmes sur vingt-quatre méthodes et ne
-s'effondrent jamais. Eureqa se trompe 590 fois plus que la meilleure méthode
-sur une série. PySR, sur la même découpe, reste borné sur cette série (4,56).
-Le tableau se trouve dans [benchmark/RESULTS.md](benchmark/RESULTS.md).
+Le portage, qui cherche sur cinq niveaux, finit deuxième sur vingt-six par
+la RMSE standardisée médiane, derrière Chronos-2. Les prévisions publiées par
+le système de 2014 finissent seizièmes. Eureqa se trompe 590 fois plus que
+la meilleure méthode sur une série. PySR, sur la même découpe, reste borné
+sur cette série (4,56). TabPFN-TS attend une acceptation de licence unique,
+PatchTST une exécution. Le tableau se trouve dans
+[benchmark/RESULTS.md](benchmark/RESULTS.md).
 
-Treize séries ne classent vingt-quatre méthodes que grossièrement. Un
-bootstrap sur les séries ne sépare pas 15 d'entre elles de la première,
-Chronos-2&nbsp;: les recherches de structure de 2014 et de 2013, les modèles
-classiques, les réseaux profonds et tous les modèles de fondation sont dans ce
-groupe. La recherche publiée en 2013 arrive en tête dans 29&nbsp;% des
-tirages, plus souvent que toute autre méthode. Les modèles de fondation ont
-pu voir ces séries publiques pendant leur entraînement&nbsp;: leurs lignes
-sont donc une borne haute.
+Treize séries ne classent vingt-six méthodes que grossièrement. Un bootstrap
+sur les séries ne sépare pas 17 d'entre elles de la première. Divisée plutôt
+par l'erreur de la prévision saisonnière naïve sur chaque série, avec la
+correction de Holm sur toutes les comparaisons avec la première, seule la
+référence exponentielle quadratique de 2014 s'en sépare. Dans cette lecture
+le portage fait 0,65 de l'erreur saisonnière naïve (moyenne géométrique sur
+les séries), derrière trois modèles de fondation. Ceux-ci ont pu voir ces
+séries publiques pendant leur entraînement&nbsp;: leurs lignes sont donc une
+borne haute.
+
+Le [banc récent](benchmark/recent/RESULTS.md) prend treize séries mensuelles
+publiques dont la fin a été publiée en 2026, après la sortie de Chronos-Bolt,
+de Chronos-2 et de TimesFM 2.5. Le portage y fait 1,28 fois l'erreur
+saisonnière naïve et manque quelques séries de loin&nbsp;: sa RMSE
+standardisée moyenne vaut 3,80 quand sa médiane vaut 1,58. Les modèles de
+fondation mènent, de 0,84 à 0,89. Le classement obtenu sur les séries de 2014
+ne se transpose pas aux séries que la recherche de structure n'a jamais
+rencontrées.
 
 ## La famille de l'Automatic Statistician
 

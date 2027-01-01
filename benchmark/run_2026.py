@@ -897,10 +897,14 @@ class Method:
         One of the families listed in the module docstring.
     run : callable
         Maps a series to a forecast.
+    band : float, optional
+        Probability the method's lower and upper bounds enclose: 0.90 for
+        5 % and 95 % quantiles, the benchmark's band.
     """
 
     family: str
     run: Callable[[Series], Forecast]
+    band: float = 0.90
 
 
 def registry(n_jobs: int, max_depth: int) -> dict[str, Method]:
@@ -930,7 +934,8 @@ def registry(n_jobs: int, max_depth: int) -> dict[str, Method]:
     methods["chronos_bolt_base"] = Method(
         "foundation", _chronos("amazon/chronos-bolt-base")
     )
-    methods["timesfm_2p5"] = Method("foundation", timesfm_2p5)
+    # TimesFM 2.5 returns deciles only: its widest band is 10 % to 90 %.
+    methods["timesfm_2p5"] = Method("foundation", timesfm_2p5, band=0.80)
     methods["timestral_209m"] = Method("foundation", timestral_209m)
     methods["tabpfn_ts"] = Method("foundation", tabpfn_ts)
     methods["kumo_lags"] = Method("foundation", kumo_lags)
@@ -1039,6 +1044,7 @@ def run_method(name: str, method: Method, series: list[Series]) -> None:
         "family": method.family,
         "seconds": time.perf_counter() - started,
         "failures": failures,
+        "band": method.band,
     }
     if tuned:
         # A tuned method records its cross-validation; a formula search, the

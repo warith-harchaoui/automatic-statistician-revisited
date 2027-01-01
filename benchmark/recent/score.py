@@ -39,6 +39,7 @@ from score import (  # noqa: E402
     failure_lines,
     resolution,
     rmse_table,
+    second_reading,
 )
 
 RESULTS = BENCH / "results-recent"
@@ -64,9 +65,8 @@ def predictions() -> tuple[pd.DataFrame, dict[str, str], dict[str, dict[str, str
     frames, families, failures = [], {}, {}
     for path in sorted(RESULTS.glob("*.json")):
         table_path = path.with_suffix(".parquet")
-        if not table_path.exists():
-            continue
-        frame = pd.read_parquet(table_path)
+        # A record without its table ran and kept nothing: listed, not hidden.
+        frame = pd.read_parquet(table_path) if table_path.exists() else pd.DataFrame()
         if frame.empty:
             frame = pd.DataFrame(columns=["dataset", "step", "prediction"])
         frame, problems = complete_forecasts(frame, actual)
@@ -90,6 +90,10 @@ def main() -> int:
     pred, families, failures = predictions()
     rmse = rmse_table(pred)
     complete = rmse.columns[rmse.notna().all()]
+    bands = {
+        m: json.loads((RESULTS / f"{m}.json").read_text()).get("band", 0.90)
+        for m in complete
+    }
     standardised = rmse[complete].div(rmse[complete].min(axis=1), axis=0)
     resolved = resolution(standardised)
 
@@ -136,8 +140,17 @@ def main() -> int:
         "",
         f"{n} public monthly series, trained on 2006 to 2025 and forecast over",
         "the months of 2026 published when the data were built",
-        "(`make_data.py`, `provenance.json`). These tails postdate the",
-        "release of Chronos-2 and TimesFM 2.5, so no method can have seen them.",
+        "(`make_data.py`, `provenance.json`).",
+        "",
+        "The tails postdate the release of Chronos-Bolt, Chronos-2 and",
+        "TimesFM 2.5, which cannot have seen them. Timestral 1.0 (weights",
+        "published on 14 October 2026) and NVIDIA Kumo Tabular (September 2026)",
+        "came out while the tails were being published. Nothing here rules out",
+        "that their training saw part of them, so their rows remain an upper bound.",
+        "",
+        "Most of the series are US monthly series from FRED, the St. Louis Fed's",
+        "database. A shock of 2026 reaches several of them at once, so they are",
+        "fewer independent tests than their number suggests.",
         "",
         "Standardised RMSE: each series' RMSE divided by the best RMSE on that",
         f"series among the methods listed, so 1.00 is the best; median over the {n}",
@@ -151,11 +164,15 @@ def main() -> int:
     ]
     for r in summary.itertuples():
         cov = "" if np.isnan(r.coverage) else f"{r.coverage:.2f}"
+        if cov and abs(bands[r.method] - 0.90) > 1e-9:
+            cov += f" ({bands[r.method] * 100:.0f} % band)"
         lines.append(
             f"| {r.method} | {r.family} | {r.median:.2f} | {r.low:.2f} to {r.high:.2f} | "
             f"{r.p_best:.2f} | {'yes' if r.tied else ''} | {r.mean:.2f} | {r.won} | "
             f"{cov} | {r.mase:.2f} |"
         )
+    interval = pred.dropna(subset=["lower", "upper"])
+    lines += ["", *second_reading(rmse[complete], interval, families, bands)]
     missing = sorted(
         (set(rmse.columns) - set(complete)) | (set(families) - set(rmse.columns))
     )

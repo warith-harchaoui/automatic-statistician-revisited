@@ -237,9 +237,10 @@ Four readings matter.
 
 First, the port searched again beats its own past. The published ABCD
 forecasts score 2.12, the port 1.51. The grammar, the starts and the score
-are the same. The port searched five levels where 2014 searched ten.
-The main difference left is the optimiser: L-BFGS in `torch`, where GPML
-used conjugate gradients. This benchmark does not isolate its effect.
+are the same. The port searched five levels, the 2014 system ten. Refitting the 2014
+structures with the port's L-BFGS lowers BIC on two series only
+(`doc/research/optimiser`): the structures its five levels keep, often
+simpler than the ten-level winners, account for the gain.
 
 ![Standardised error of the published 2014 models and of the port, series by series. Green: the port does better; red: worse; grey: a tie.](../figures/bench_slope.svg)
 
@@ -252,9 +253,14 @@ criterion"). The port's shorter search kept another structure.
 
 Third, thirteen series cannot separate the leaders. The bootstrap intervals
 of Chronos-2, the port, the other foundation models and the classical
-methods overlap: 17 methods of 26 cannot be told apart from the leader. The
+methods overlap: 17 methods of 26 cannot be told apart from the leader.
+Measured against the seasonal naive forecast, with Holm's correction over
+the comparisons, only the squared-exponential baseline is separated. The
 foundation models may also have seen these public series, held-out tails
-included, during pretraining. Their rows are an upper bound.
+included, during pretraining. Their rows are an upper bound. On thirteen
+series whose tails were published in 2026 (`benchmark/recent`), the port
+makes 1.28 times the seasonal naive error where the foundation models make
+0.84 to 0.89.
 
 Fourth, averaging over structures changes little here. The BIC mixture has
 the same median as the best model. It lowers the error by more than 1 % on
@@ -264,11 +270,10 @@ weight, so the mixture is the best model. The 90 % intervals of both cover
 72 to 73 % of the held-out tails, Chronos-2's 80 %: the port's bands are too
 narrow.
 
-Among the methods that fit one model to the series at hand, the
-structure search is also the most reliable. The published 2014 mean (2.05)
-sits below its median (2.12), so no series goes badly. Eureqa's mean comes from a single series, monthly average
-daily calls, where its formula scores 590.55 against 1.20 for ABCD. Without
-that series, Eureqa's mean falls to 2.90.
+ABCD-2014's mean (2.05) sits below its median (2.12), which bounds nothing:
+on its hardest series it reaches 4.00, where N-BEATS's worst scores 2.99.
+Eureqa's mean falls to 2.90 once monthly average daily calls is left out, a
+single series on which its formula scores 590.55 against 1.20 for ABCD.
 
 # The structure search as symbolic regression
 

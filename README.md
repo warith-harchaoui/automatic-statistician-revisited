@@ -211,25 +211,36 @@ adds the methods of 2026 family by family:
 - classical models: ETS, ARIMA, Theta;
 - gradient boosting: LightGBM;
 - deep networks: N-HiTS, N-BEATS, PatchTST;
-- foundation models: Chronos-2, Chronos-Bolt, TimesFM 2.5, TabPFN-TS, NVIDIA
-  KumoTabular;
+- foundation models: Chronos-2, Chronos-Bolt, TimesFM 2.5, Timestral 1.0,
+  TabPFN-TS, NVIDIA KumoTabular;
 - symbolic regression: Eureqa (the published 2014 forecasts), PySR, gplearn;
 - this repository's own ports.
 
 Methods with free hyperparameters are tuned by rolling-origin
-cross-validation on the training part only, with skrub and skore. The 2014
-forecasts finish fifth of twenty-four methods and never collapse. Eureqa
-misses one series 590 times worse than the best method. PySR, on the same
-split, stays bounded on that series (4.56). The table is in
-[benchmark/RESULTS.md](benchmark/RESULTS.md).
+cross-validation on the training part only, with skrub and skore. The port,
+searching five levels, comes second of twenty-six by median standardised
+RMSE, behind Chronos-2. The forecasts the 2014 system published come
+sixteenth. Eureqa misses one series 590 times worse than the best method.
+PySR, on the same split, stays bounded on that series (4.56). TabPFN-TS
+waits for a one-time licence acceptance, PatchTST for a run. The table is
+in [benchmark/RESULTS.md](benchmark/RESULTS.md).
 
-Thirteen series rank twenty-four methods only coarsely. A bootstrap over the
-series cannot tell 15 of them from the leader, Chronos-2: the 2014 and 2013
-structure searches, the classical models, the deep networks and every
-foundation model are in that group. The published 2013 search leads in 29 %
-of the resamples, more than any other method. The foundation models may also
-have seen these public series during pretraining, so their rows are an upper
-bound.
+Thirteen series rank twenty-six methods only coarsely. A bootstrap over the
+series cannot tell 17 of them from the leader. Divided instead by the error
+of the seasonal naive forecast on each series, with Holm's correction over
+every comparison with the leader, only the squared-exponential baseline of
+2014 is separated from it. On that reading the port makes 0.65 of the
+seasonal naive error (geometric mean over the series), behind three
+foundation models. These may have seen the public series during
+pretraining, so their rows are an upper bound.
+
+The [recent benchmark](benchmark/recent/RESULTS.md) takes thirteen public
+monthly series whose tails were published in 2026, after the release of
+Chronos-Bolt, Chronos-2 and TimesFM 2.5. There the port makes 1.28 times
+the seasonal naive error and misses a few series badly: its mean
+standardised RMSE is 3.80 where its median is 1.58. The foundation models
+lead, at 0.84 to 0.89. The ranking on the 2014 series does not carry over
+to series the structure search has never met.
 
 ## The Automatic Statistician family
 

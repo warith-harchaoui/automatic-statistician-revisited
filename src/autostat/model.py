@@ -540,7 +540,7 @@ def _minimise(model: GPModel, x: torch.Tensor, y: torch.Tensor, iters: int) -> s
 def one_torch_thread() -> Iterator[None]:
     """Run torch on one thread, then give the caller back its own setting.
 
-    A fit is small, and the search runs many side by side: one thread each
+    A fit is small while the search runs many side by side: one thread each
     is faster. Setting it for good would slow every later torch call in the
     process, a server's or a notebook's included.
 

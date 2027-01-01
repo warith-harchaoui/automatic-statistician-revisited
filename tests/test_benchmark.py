@@ -250,7 +250,7 @@ def test_a_nan_step_makes_the_series_unscored_not_perfect():
     """A forecast that gives up halfway does not score on its finite steps.
 
     Pandas skips NaN in a mean, so ``[1, 2, nan, nan]`` against ``1..4``
-    used to score an RMSE of 0, the best possible, and divide every other
+    used to score an RMSE of 0, the best possible, then divide every other
     method by it.
     """
     table = score.rmse_table(_steps("a", "m", [1.0, 2.0, np.nan, np.nan]))
@@ -367,3 +367,33 @@ def test_a_kept_search_is_reused_only_for_the_same_inputs(tmp_path, monkeypatch)
     bench._search("abcd_2014", 1, 1, one)
     bench._search("abcd_2014", 1, 1, two)
     assert calls == [12, 12]
+
+
+def test_holm_matches_its_step_down_definition():
+    """Sorted p-values times m, m - 1, ... then made monotone, capped at 1."""
+    raw = pd.Series({"a": 0.01, "b": 0.04, "c": 0.03, "d": 0.5})
+    assert score.holm(raw).round(6).to_dict() == {
+        "a": 0.04,
+        "b": 0.09,
+        "c": 0.09,
+        "d": 0.5,
+    }
+
+
+def test_the_relative_reading_separates_only_what_the_series_support():
+    """A method twice as good on every series is separated; a near twin is not."""
+    rng = np.random.default_rng(0)
+    base = 1.0 + rng.random(13)
+    rmse = pd.DataFrame(
+        {
+            "seasonal_naive": base,
+            "good": base / 2,
+            "twin": base / 2 * (1 + 0.01 * rng.standard_normal(13)),
+            "bad": base * 2,
+        }
+    )
+    reading = score.relative_reading(rmse)
+    assert reading.loc["seasonal_naive", "relative"] == pytest.approx(1.0)
+    assert reading.loc["bad", "relative"] == pytest.approx(2.0)
+    assert reading.loc["bad", "separated"]
+    assert not reading.loc[["good", "twin"], "separated"].any()
