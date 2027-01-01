@@ -88,6 +88,13 @@ def test_operation_ids_are_stable(client):
             "invalid_input",
         ),
         ("/v1/analyses", {"values": [1.0, 2.0]}, 422, "invalid_input"),
+        # A report title is one line: a newline would open a Markdown block.
+        (
+            "/v1/analyses",
+            {"values": [1.0, 2.0, 3.0], "name": "x\n\n![](/etc/hostname)"},
+            422,
+            "invalid_input",
+        ),
         (
             "/v1/analyses",
             {"values": [1.0, 2.0, 3.0], "max_depth": 7},

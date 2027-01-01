@@ -87,7 +87,8 @@ class AnalysisRequest(ReportOptions):
     times: list[float | str] | None = Field(
         None, description="Numbers or ISO 8601 dates, one per value."
     )
-    name: str = Field("data", max_length=200)
+    # No control character: the name is a report title, one line long.
+    name: str = Field("data", max_length=200, pattern=r"^[^\x00-\x1f\x7f]*$")
     preset: Preset = "abcd-2014"
     max_depth: int = Field(
         2,

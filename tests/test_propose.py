@@ -285,3 +285,20 @@ def test_an_ollama_error_status_raises_an_os_error(fake_ollama):
     state["status"] = 500
     with pytest.raises(OSError):
         ollama("m", host=host, timeout=10)("hi")
+
+
+def test_a_proposer_leaves_the_search_duration_intact():
+    """The search records its own wall-clock time, not the machine's uptime.
+
+    A loop variable once reused the name of the start time, so a search with
+    a proposer saved ``perf_counter() - True`` as its duration.
+    """
+    import time
+
+    x = np.linspace(2000, 2010, 40)
+    y = np.sin(2 * np.pi * x) + 0.1 * np.random.default_rng(0).standard_normal(40)
+    proposer = Proposer(ask=lambda _: "Per(1.0) + WN")
+    exp = Experiment.abcd_2014(max_depth=1, n_jobs=1, n_rand=2, iters=10)
+    tic = time.perf_counter()
+    result = search(x, y, exp, propose=proposer)
+    assert 0 < result.seconds <= time.perf_counter() - tic

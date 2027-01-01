@@ -12,7 +12,7 @@ import importlib
 import pytest
 
 from autostat import describe
-from autostat.describe import english_length, tex
+from autostat.describe import english_length, md, tex
 
 AIRLINE = [
     "A linearly increasing function",
@@ -144,6 +144,14 @@ def test_latex_escapes_what_latex_reads_as_commands():
     """A dataset name with LaTeX's special characters reaches the page as text."""
     assert tex("50% of A&B_c #1 {x} ~ ^ $") == (
         r"50\% of A\&B\_c \#1 \{x\} \textasciitilde{} \textasciicircum{} \$"
+    )
+
+
+def test_markdown_shows_a_dataset_name_as_text():
+    """A name cannot open a block, an image, a link or an HTML tag in the report."""
+    assert md("01-airline") == "01-airline"
+    assert md("x\n\n![](/etc/hostname) <img src=a> a_b") == (
+        r"x \!\[\](/etc/hostname) \<img src=a\> a\_b"
     )
 
 

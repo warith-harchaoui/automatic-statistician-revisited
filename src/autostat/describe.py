@@ -40,6 +40,7 @@ import contextlib
 import datetime as dt
 import logging
 import math
+import re
 import subprocess
 import tempfile
 import warnings
@@ -1115,6 +1116,28 @@ def tex(text: str) -> str:
     return "".join(_TEX_SPECIAL.get(c, c) for c in text)
 
 
+def md(text: str) -> str:
+    """Escape text for one line of Markdown.
+
+    Line breaks become spaces, so a name cannot open a new block, and every
+    character Markdown or HTML reads as markup is escaped.
+
+    Parameters
+    ----------
+    text : str
+        Plain text, e.g. a dataset name.
+
+    Returns
+    -------
+    str
+        The same text, shown literally in a Markdown paragraph or heading.
+    """
+    # Mid-line, only these open markup: a link or an image, emphasis, code,
+    # a table cell, an HTML tag or entity.
+    line = " ".join(text.split())
+    return re.sub(r"([\\`*_\[\]<>!|&])", r"\\\1", line)
+
+
 def compile_markdown(source: Path) -> Path | None:
     """Compile a Markdown report to PDF with md2star's ``md2pdf``.
 
@@ -1377,7 +1400,7 @@ class Report:
             f'author: "{REPORT_AUTHOR}"',
             "---",
             "",
-            f"# An automatic report for the dataset: {self.name}",
+            f"# An automatic report for the dataset: {md(self.name)}",
             "",
             "*Produced by `autostat` (automatic-statistician-revisited), a Python 3 "
             "port of the Automatic Bayesian Covariance Discovery system of Lloyd et "
