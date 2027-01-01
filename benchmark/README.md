@@ -63,8 +63,8 @@ unit in the last place off on sixteen mauna2003 values. The option
 | classical | naive, seasonal naive, AutoETS, AutoARIMA, AutoTheta | `statsforecast` 2.1.1 |
 | machine learning | LightGBM on lagged values, recursive, tuned by cross-validation | `lightgbm` 4.6.0 |
 | deep learning | N-HiTS, N-BEATS, PatchTST, trained on the one series, tuned by cross-validation | `neuralforecast` 3.3.0, CPU |
-| foundation, zero-shot | Chronos-2, Chronos-Bolt base, TimesFM 2.5, Mistral's Timestral (209 million parameters), TabPFN-TS | `chronos-forecasting` 2.3.2, `timesfm` 3.0.2, `timestral` 1.0.0, `tabpfn-time-series` 1.4.0 |
-| foundation, in context | NVIDIA KumoTabular on lagged differences, recursive | `structured-data-models` 0.2.1 |
+| foundation, zero-shot | Chronos-2, Chronos-Bolt base, TimesFM 2.5, Mistral's Timestral (209 million parameters) | `chronos-forecasting` 2.3.2, `timesfm` 3.0.2, `timestral` 1.0.0 |
+| foundation, in context | NVIDIA KumoTabular on lagged differences, recursive; EpICL on lagged differences and the horizon, one direct forecast per step with its posterior | `structured-data-models` 0.2.1, `epicl` 0.1.0 |
 | structure search | this repository's 2014 and 2013 ports, five levels (`--max-depth 5`) | `autostat` |
 
 ## Hyper-parameters
@@ -110,7 +110,7 @@ installation:
 
 ```bash
 python -m venv --system-site-packages .venv-bench
-.venv-bench/bin/pip install statsforecast neuralforecast timesfm tabpfn-time-series skrub skore
+.venv-bench/bin/pip install statsforecast neuralforecast timesfm epicl skrub skore
 .venv-bench/bin/pip uninstall -y torch   # keep the base torch and torchvision in step
 .venv-bench/bin/python benchmark/run_2026.py --methods auto_ets chronos2
 python benchmark/score.py
@@ -136,9 +136,17 @@ continues the formula over the tail and records the formulas it found in the
 JSON. The macOS wheel of Operon does not load (`libxxhash`): its 13 failures
 are recorded and it stays out of the table.
 
-TabPFN-TS downloads its weights only after a one-time licence acceptance on
-the Prior Labs site. Without it every series fails and the method stays out
-of the table.
+EpICL replaces TabPFN-TS, whose weights download only after a licence
+acceptance on the Prior Labs site. The weights of EpICL download on the
+first fit without an account, under the OpenMDW 1.1 licence. Its code is
+under the BSD 3-Clause licence. The JSON of the run also records two
+readings of the posterior per series. The epistemic share is the part of
+the forecast variance that more rows would remove. That share is relative
+to the rows EpICL conditions on here, 1,500 at most, drawn from the whole
+history. The simultaneous factor widens the band until it holds 90 % of
+whole tails drawn jointly from the posterior. This second band is ours,
+built on the draws EpICL gives. `score.py` counts the held-out tails it
+holds.
 
 ## Data
 

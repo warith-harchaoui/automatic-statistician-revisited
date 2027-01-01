@@ -554,6 +554,71 @@ def second_reading(
     return [*lines, ""]
 
 
+def whole_tails(interval: pd.DataFrame, records: dict[str, dict]) -> list[str]:
+    """The RESULTS.md section on bands that hold a whole held-out tail.
+
+    Parameters
+    ----------
+    interval : pandas.DataFrame
+        Rows with bounds: ``method, dataset, actual, lower, upper``.
+    records : dict
+        Method to its JSON record: ``band``, the probability its bounds enclose
+        at each step; ``posterior``, per series the widening of a simultaneous
+        band, for a method that draws whole paths.
+
+    Returns
+    -------
+    list of str
+        Markdown lines, ending with a blank one.
+    """
+    centre = (interval["lower"] + interval["upper"]) / 2
+    half = (interval["upper"] - interval["lower"]) / 2
+    # Distance to the centre in half-widths: the widening each step needs. A
+    # band of no width gives 0/0 on an exact hit, which needs none.
+    needed = (
+        ((interval["actual"] - centre).abs() / half)
+        .fillna(0.0)
+        .groupby([interval["method"], interval["dataset"]])
+        .max()
+    )
+    rows = []
+    for name, tail in needed.groupby(level="method"):
+        tail = tail.droplevel("method")
+        record = records.get(name, {})
+        posterior = record.get("posterior", {})
+        widened = pd.Series(
+            [posterior.get(s, {}).get("simultaneous_factor") for s in tail.index],
+            index=tail.index,
+            dtype=float,
+        )
+        joint = (
+            ""
+            if widened.isna().any()
+            else f"{int((tail <= widened).sum())} of {len(tail)}"
+        )
+        band = record.get("band", 0.90)
+        label = name if abs(band - 0.90) < 1e-9 else f"{name} ({band * 100:.0f} % band)"
+        rows.append((-int((tail <= 1).sum()), label, len(tail), joint))
+    return [
+        "## Whole tails",
+        "",
+        "A 90 % band aims to contain each held-out step nine times in ten, which",
+        "says little about a whole tail. The first count is the number of series",
+        "whose every step is inside the band. A simultaneous band aims at 90 % of",
+        "whole tails: the same band widened by one factor per series, read off",
+        "joint draws of the forecast before the tail is seen. Only a method whose",
+        "run recorded such draws has one.",
+        "",
+        "| method | whole tails inside the band | inside the simultaneous band |",
+        "|---|---|---|",
+        *(
+            f"| {label} | {-held} of {n} | {joint} |"
+            for held, label, n, joint in sorted(rows)
+        ),
+        "",
+    ]
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Score everything and write the tables.
 
@@ -698,6 +763,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "The order inside that group is not established by this benchmark.",
         "",
         *second_reading(rmse[complete], interval, families, bands),
+        *whole_tails(interval[interval["method"].isin(complete)], meta),
         "## Contamination and context",
         "",
         "The thirteen series have been public for decades, most of them in",

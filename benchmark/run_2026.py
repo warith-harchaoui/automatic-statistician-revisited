@@ -26,8 +26,8 @@ The families
     cross-validation on the training part (skrub grid search, skore report).
     The statistical models choose their own form by AIC and are left so.
     * ``foundation``: Chronos-2, Chronos-Bolt (base), TimesFM 2.5, Mistral's
-      Timestral (209M) and TabPFN-TS used zero-shot; NVIDIA's KumoTabular in
-      context on lags.
+      Timestral (209M) used zero-shot; NVIDIA's KumoTabular and EpICL, which
+      builds on it, in context on lags.
     * ``structure search``: this repository's ports of the 2014 and 2013
       Automatic Statistician, forecasting with the best model and, in the
       ``_mixture`` rows, with every scored structure weighted by BIC. Both
@@ -630,8 +630,23 @@ def timesfm_2p5(s: Series) -> Forecast:
     return np.asarray(point)[0], q[:, 1], q[:, -1]
 
 
-def tabpfn_ts(s: Series) -> Forecast:
-    """TabPFN-TS: TabPFN on calendar and index features, zero-shot.
+#: Rows EpICL conditions on. Exact inference is cubic in them: 1,500
+#: (origin, horizon) pairs take minutes per series on a laptop's CPU.
+EPICL_ROWS = 1500
+#: Whole tails drawn to widen EpICL's band into a simultaneous one.
+EPICL_DRAWS = 500
+
+
+def epicl_lags(s: Series) -> Forecast:
+    """EpICL in context, one direct forecast per horizon, with its posterior.
+
+    EpICL (Braun, Jordan, Bach and Holzmüller, 2026) builds on KumoTabular
+    but returns a posterior over the conditional law, not its mean alone.
+    Each row of its table is an origin ``o`` and a horizon ``h``: the last
+    lagged differences before ``o`` and ``h`` as features, the change
+    ``y[o + h] - y[o]`` as target. One fit then forecasts every horizon
+    directly, so the 90 % band is EpICL's own, where a recursive forecast
+    (``kumo_lags``) has none.
 
     Parameters
     ----------
@@ -641,23 +656,57 @@ def tabpfn_ts(s: Series) -> Forecast:
     Returns
     -------
     tuple
-        Median, 5 % and 95 % quantiles.
-    """
-    from tabpfn_time_series import TabPFNMode, TabPFNTSPipeline
+        Mean, 5 % and 95 % bounds, then what else the posterior gives:
+        the epistemic share of the variance per horizon (the part more rows
+        would remove) and the widening that turns the band into a simultaneous
+        one, which aims to hold 90 % of whole paths.
 
-    start = pd.Timestamp("2000-01-01")
-    train = pd.DataFrame(
-        {
-            "item_id": "s",
-            "timestamp": start + pd.to_timedelta(np.arange(len(s.y_train)), unit="D"),
-            "target": s.y_train,
-        }
-    )
-    pipeline = TabPFNTSPipeline(tabpfn_mode=TabPFNMode.LOCAL)
-    out = pipeline.predict_df(
-        context_df=train, prediction_length=s.horizon, quantiles=[0.05, 0.5, 0.95]
-    )
-    return out["0.5"].to_numpy(), out["0.05"].to_numpy(), out["0.95"].to_numpy()
+    Raises
+    ------
+    ValueError
+        When the joint draws have another shape than one value per step, or
+        are not finite.
+    """
+    from epicl import EpICLRegressor
+
+    diff = np.diff(s.y_train)
+    lags = _lags_for(s)
+    rows = [
+        (origin, h)
+        for origin in range(lags, len(diff) + 1)
+        for h in range(1, s.horizon + 1)
+        if origin + h < len(s.y_train)
+    ]
+    rng = np.random.default_rng(0)
+    if len(rows) > EPICL_ROWS:
+        rows = [
+            rows[i] for i in np.sort(rng.choice(len(rows), EPICL_ROWS, replace=False))
+        ]
+    x = np.array([np.r_[diff[o - lags : o], h] for o, h in rows])
+    y = np.array([s.y_train[o + h] - s.y_train[o] for o, h in rows])
+    model = EpICLRegressor(size="small", random_state=0).fit(x, y)
+    query = np.array([np.r_[diff[-lags:], h] for h in range(1, s.horizon + 1)])
+    level = s.y_train[-1]
+    mean = model.predict(query)
+    lo, hi = model.predict_interval(query, coverage=0.9)
+    epistemic = np.asarray(model.predict_epistemic(query)) ** 2
+    aleatoric = np.asarray(model.predict_aleatoric(query)) ** 2
+    draws = np.asarray(model.sample_joint(query, n_samples=EPICL_DRAWS))
+    if draws.shape != (EPICL_DRAWS, s.horizon):
+        raise ValueError(f"joint draws have shape {draws.shape}")
+    # The smallest widening of the marginal band that holds 90 % of the
+    # joint paths whole: one factor per series, read off the draws alone.
+    centre, half = (hi + lo) / 2, np.maximum((hi - lo) / 2, 1e-12)
+    factor = float(np.quantile(np.max(np.abs(draws - centre) / half, axis=1), 0.9))
+    if not np.isfinite(factor):
+        raise ValueError("the joint draws are not finite")
+    extra = {
+        "epistemic_share": (epistemic / (epistemic + aleatoric)).round(4).tolist(),
+        "simultaneous_factor": factor,
+        "rows": len(rows),
+        "lags": lags,
+    }
+    return level + mean, level + lo, level + hi, extra
 
 
 def kumo_lags(s: Series) -> Forecast:
@@ -937,7 +986,7 @@ def registry(n_jobs: int, max_depth: int) -> dict[str, Method]:
     # TimesFM 2.5 returns deciles only: its widest band is 10 % to 90 %.
     methods["timesfm_2p5"] = Method("foundation", timesfm_2p5, band=0.80)
     methods["timestral_209m"] = Method("foundation", timestral_209m)
-    methods["tabpfn_ts"] = Method("foundation", tabpfn_ts)
+    methods["epicl_lags"] = Method("foundation", epicl_lags)
     methods["kumo_lags"] = Method("foundation", kumo_lags)
     methods["abcd_2014_port"] = Method(
         "structure search", _autostat("abcd_2014", n_jobs, max_depth)
@@ -1001,6 +1050,15 @@ def run_method(name: str, method: Method, series: list[Series]) -> None:
         The benchmark.
     """
     rows, failures, tuned = [], {}, {}
+    # A tuned method records its cross-validation; a formula search, the
+    # formula it found on each series; EpICL, two readings of its posterior.
+    key = (
+        "formulas"
+        if method.family == "symbolic regression"
+        else "posterior"
+        if name == "epicl_lags"
+        else "tuning"
+    )
     started = time.perf_counter()
     for s in series:
         tic = time.perf_counter()
@@ -1008,8 +1066,6 @@ def run_method(name: str, method: Method, series: list[Series]) -> None:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 mean, lower, upper, *extra = method.run(s)
-            if extra:
-                tuned[s.name] = extra[0]
             mean = np.asarray(mean, float).ravel()[: s.horizon]
             lo = (
                 np.full(s.horizon, np.nan)
@@ -1022,6 +1078,8 @@ def run_method(name: str, method: Method, series: list[Series]) -> None:
                 else np.asarray(upper, float).ravel()[: s.horizon]
             )
             _check_forecast(mean, lo, hi, s.horizon)
+            if extra:
+                tuned[s.name] = extra[0]
             rows.extend(
                 {
                     "dataset": s.name,
@@ -1040,8 +1098,8 @@ def run_method(name: str, method: Method, series: list[Series]) -> None:
     table = pd.DataFrame(
         rows, columns=["dataset", "step", "prediction", "lower", "upper"]
     )
-    # A run on some series (--series) replaces those series only: the rows
-    # and failures of the others, from an earlier run, are kept.
+    # A run on some series (--series) replaces those series only: the rows,
+    # records and failures of the others, from an earlier run, are kept.
     ran = {s.name for s in series}
     previous = RESULTS / f"{name}.json"
     if previous.exists() and (RESULTS / f"{name}.parquet").exists():
@@ -1050,11 +1108,14 @@ def run_method(name: str, method: Method, series: list[Series]) -> None:
             table = pd.concat(
                 [old[~old["dataset"].isin(ran)], table], ignore_index=True
             )
-        old_failures = json.loads(previous.read_text()).get("failures", {})
-        failures = {
-            **{k: v for k, v in old_failures.items() if k not in ran},
-            **failures,
-        }
+        record = json.loads(previous.read_text())
+        failures, tuned = (
+            {**{k: v for k, v in before.items() if k not in ran}, **now}
+            for before, now in (
+                (record.get("failures", {}), failures),
+                (record.get(key, {}), tuned),
+            )
+        )
     table.to_parquet(RESULTS / f"{name}.parquet", index=False)
     meta = {
         "family": method.family,
@@ -1063,9 +1124,6 @@ def run_method(name: str, method: Method, series: list[Series]) -> None:
         "band": method.band,
     }
     if tuned:
-        # A tuned method records its cross-validation; a formula search, the
-        # formula it found on each series.
-        key = "formulas" if method.family == "symbolic regression" else "tuning"
         meta[key] = tuned
     (RESULTS / f"{name}.json").write_text(json.dumps(meta, indent=2))
 

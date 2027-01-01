@@ -349,6 +349,26 @@ def test_a_run_on_some_series_keeps_the_others(tmp_path, monkeypatch):
     assert len(table) == 4
 
 
+def test_a_run_on_some_series_keeps_what_the_others_recorded(tmp_path, monkeypatch):
+    """The JSON keeps a's record when ``--series b`` runs, even if b fails.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Stands in for the results folder.
+    monkeypatch : pytest.MonkeyPatch
+        Points the script at it.
+    """
+    bench = _run_2026()
+    monkeypatch.setattr(bench, "RESULTS", tmp_path)
+    good = bench.Method("test", lambda s: (np.zeros(2), None, None, {"from": s.name}))
+    short = bench.Method("test", lambda s: (np.zeros(1), None, None, {"from": s.name}))
+    bench.run_method("m", good, [_series(bench, "a"), _series(bench, "b")])
+    bench.run_method("m", short, [_series(bench, "b")])
+    record = json.loads((tmp_path / "m.json").read_text())
+    assert record["tuning"] == {"a": {"from": "a"}}
+
+
 def test_a_kept_search_is_reused_only_for_the_same_inputs(tmp_path, monkeypatch):
     """Changed data trigger a new search; the same data read the kept one.
 
@@ -421,3 +441,49 @@ def test_the_relative_reading_separates_only_what_the_series_support():
     assert reading.loc["bad", "relative"] == pytest.approx(2.0)
     assert reading.loc["bad", "separated"]
     assert not reading.loc[["good", "twin"], "separated"].any()
+
+
+def test_a_band_that_misses_one_step_does_not_hold_the_tail():
+    """A tail counts only when every step is inside, widened or not."""
+    interval = pd.DataFrame(
+        {
+            "method": "m",
+            "dataset": ["a", "a", "b", "b"],
+            "actual": [0.0, 1.5, 0.0, 4.0],
+            "lower": -1.0,
+            "upper": 1.0,
+        }
+    )
+    # Widened twice, the band of each series is [-2, 2]: it holds a, not b.
+    posterior = {s: {"simultaneous_factor": 2.0} for s in "ab"}
+    lines = score.whole_tails(interval, {"m": {"band": 0.9, "posterior": posterior}})
+    assert "| m | 0 of 2 | 1 of 2 |" in lines
+
+
+def test_a_method_without_joint_draws_has_no_simultaneous_count():
+    """The last column stays empty and the nominal level of a band is named."""
+    interval = pd.DataFrame(
+        {
+            "method": "m",
+            "dataset": ["a"],
+            "actual": [0.0],
+            "lower": [-1.0],
+            "upper": [1.0],
+        }
+    )
+    lines = score.whole_tails(interval, {"m": {"band": 0.8}})
+    assert "| m (80 % band) | 1 of 1 |  |" in lines
+
+
+def test_a_band_of_zero_width_holds_only_an_exact_tail():
+    """No step is skipped when the band has no width."""
+    interval = pd.DataFrame(
+        {
+            "method": "m",
+            "dataset": ["a", "a", "b", "b"],
+            "actual": [1.0, 1.0, 1.0, 2.0],
+            "lower": 1.0,
+            "upper": 1.0,
+        }
+    )
+    assert "| m | 1 of 2 |  |" in score.whole_tails(interval, {"m": {}})

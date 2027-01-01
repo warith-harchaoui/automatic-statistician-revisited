@@ -40,6 +40,7 @@ from score import (  # noqa: E402
     resolution,
     rmse_table,
     second_reading,
+    whole_tails,
 )
 
 RESULTS = BENCH / "results-recent"
@@ -90,10 +91,8 @@ def main() -> int:
     pred, families, failures = predictions()
     rmse = rmse_table(pred)
     complete = rmse.columns[rmse.notna().all()]
-    bands = {
-        m: json.loads((RESULTS / f"{m}.json").read_text()).get("band", 0.90)
-        for m in complete
-    }
+    records = {m: json.loads((RESULTS / f"{m}.json").read_text()) for m in complete}
+    bands = {m: record.get("band", 0.90) for m, record in records.items()}
     standardised = rmse[complete].div(rmse[complete].min(axis=1), axis=0)
     resolved = resolution(standardised)
 
@@ -145,8 +144,9 @@ def main() -> int:
         "The tails postdate the release of Chronos-Bolt, Chronos-2 and",
         "TimesFM 2.5, which cannot have seen them. Timestral 1.0 (weights",
         "published on 14 October 2026) and NVIDIA Kumo Tabular (September 2026)",
-        "came out while the tails were being published. Nothing here rules out",
-        "that their training saw part of them, so their rows remain an upper bound.",
+        "came out while the tails were being published, EpICL (December 2026,",
+        "built on Kumo Tabular) after them. Nothing here rules out that their",
+        "training saw part of them, so their rows remain an upper bound.",
         "",
         "Most of the series are US monthly series from FRED, the St. Louis Fed's",
         "database. A shock of 2026 reaches several of them at once, so they are",
@@ -173,6 +173,8 @@ def main() -> int:
         )
     interval = pred.dropna(subset=["lower", "upper"])
     lines += ["", *second_reading(rmse[complete], interval, families, bands)]
+    interval = interval[interval["method"].isin(complete)]
+    lines += whole_tails(interval, records)
     missing = sorted(
         (set(rmse.columns) - set(complete)) | (set(families) - set(rmse.columns))
     )
