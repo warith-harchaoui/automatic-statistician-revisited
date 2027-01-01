@@ -463,6 +463,14 @@ placez-en une devant elles avant de les exposer.
   base d'AutoGP.jl (linéaire, gamma-exponentiel, périodique) et son changement
   de régime, qui diffèrent de la grammaire de 2014. Ses rapports traduisent
   chaque structure dans les noyaux de 2014.
+- **Petits écarts de BIC sur les longues séries.** Au-delà de 250 points,
+  chaque candidat est ajusté sur un sous-ensemble tiré au hasard de 250
+  points avant dix pas sur toutes les données, comme en 2014. Réajuster les
+  structures gardées sur toutes les données abaisse leur BIC jusqu'à 257 et
+  change la gagnante sur 2 séries de 13
+  ([doc/research/refit](doc/research/refit/README.md)). Un écart de
+  quelques points de BIC reste dans ce bruit, tout comme le poids qui en
+  découle.
 - **La vérification du modèle est un crible.** Une petite p-valeur dit que les
   données contredisent l'a priori d'une composante sur une statistique. Elle
   ne dit pas quel modèle a raison. Un rapport ne met une p-valeur en gras

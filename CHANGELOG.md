@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `doc/research/refit`: whether the fit schedule decides the winner.
+  Refitting the structures kept by the depth-5 searches on all the data
+  lowers BIC by 1.3 at most on the three series of 250 points or fewer, by
+  up to 257 on the longer ones. The winner changes on internet and
+  sulphuric; the forecasts move less than the scores. The search keeps the
+  2014 schedule.
 - The benchmark scores a series only when a method forecast every held-out
   step with a finite value. Pandas skipped a NaN step in the mean, so a
   forecast that gave up halfway scored on the steps it had. A forecast

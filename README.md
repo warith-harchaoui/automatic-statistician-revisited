@@ -428,6 +428,12 @@ before exposing them.
   AutoGP.jl (linear, gamma-exponential, periodic) and its changepoint, which
   differ from the 2014 grammar. Its reports translate each structure into the
   2014 kernels.
+- **Small BIC gaps on long series.** Above 250 points each candidate is
+  fitted on a random subset of 250 before ten steps on all the data, as in
+  2014. Refitting the kept structures on all the data lowers their BIC by
+  up to 257 and changes the winner on 2 series of 13
+  ([doc/research/refit](doc/research/refit/README.md)). A gap of a few BIC
+  points there, or a weight built from it, is within that noise.
 - **Model checking is a screen.** A small p-value says the data disagree with
   a component's prior on one statistic. It does not say which model is right.
   A report bolds a p-value only after Holm's correction over every statistic
