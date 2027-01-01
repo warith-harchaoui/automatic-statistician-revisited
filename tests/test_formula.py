@@ -172,6 +172,7 @@ def test_every_published_kernel_compiles_in_latex(tmp_path):
         cwd=tmp_path,
         capture_output=True,
         text=True,
+        timeout=300,
     )
     assert done.returncode == 0, [
         line for line in done.stdout.splitlines() if line.startswith("!")

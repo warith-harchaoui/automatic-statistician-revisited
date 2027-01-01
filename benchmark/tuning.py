@@ -134,7 +134,7 @@ class LightGBMForecaster(_Forecaster):
         n_estimators: int = 300,
         learning_rate: float = 0.05,
         num_leaves: int = 15,
-    ):
+    ) -> None:
         """Store the settings.
 
         Parameters
@@ -228,7 +228,7 @@ class NeuralForecaster(_Forecaster):
         input_multiple: int = 2,
         max_steps: int = 500,
         learning_rate: float = 1e-3,
-    ):
+    ) -> None:
         """Store the settings.
 
         Parameters

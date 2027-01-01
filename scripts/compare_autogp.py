@@ -122,7 +122,9 @@ def score(model: AutoGP, x_test: np.ndarray, y_test: np.ndarray) -> dict[str, fl
     return out
 
 
-def run_julia(name, seed, args, data) -> dict[str, float]:
+def run_julia(
+    name: str, seed: int, args: argparse.Namespace, data: tuple[np.ndarray, ...]
+) -> dict[str, float]:
     """Fit AutoGP.jl and score its particles with the port's predictor.
 
     Parameters
@@ -152,7 +154,13 @@ def run_julia(name, seed, args, data) -> dict[str, float]:
     return {"seconds": seconds, "log_ml": log_ml, **score(model, x_test, y_test)}
 
 
-def run_python(name, seed, args, data, gradient: str) -> dict[str, float]:
+def run_python(
+    name: str,
+    seed: int,
+    args: argparse.Namespace,
+    data: tuple[np.ndarray, ...],
+    gradient: str,
+) -> dict[str, float]:
     """Fit the port and score it.
 
     Parameters

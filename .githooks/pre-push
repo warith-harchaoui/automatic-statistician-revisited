@@ -79,14 +79,15 @@ for sha in ${shas[@]+"${shas[@]}"}; do
     PYTHONPATH="$WORKTREE/src${PYTHONPATH:+:$PYTHONPATH}"
     export PYTHONPATH
 
-    if have ruff; then
-      echo "[pre-push]   ruff format --check..."
-      ruff format --check src tests scripts benchmark ||
-        { echo "[pre-push] ruff format failed: push aborted."; exit 1; }
-      echo "[pre-push]   ruff check..."
-      ruff check src tests scripts benchmark ||
-        { echo "[pre-push] ruff check failed: push aborted."; exit 1; }
-    fi
+    # Every step CI runs is required: a missing tool fails the gate, where
+    # skipping it would push what CI rejects.
+    have ruff || { echo "[pre-push] no ruff: push aborted."; exit 1; }
+    echo "[pre-push]   ruff format --check..."
+    ruff format --check src tests scripts benchmark ||
+      { echo "[pre-push] ruff format failed: push aborted."; exit 1; }
+    echo "[pre-push]   ruff check..."
+    ruff check src tests scripts benchmark ||
+      { echo "[pre-push] ruff check failed: push aborted."; exit 1; }
 
     have python || { echo "[pre-push] no python: push aborted."; exit 1; }
 
@@ -109,13 +110,11 @@ if not here.startswith(root):
     sys.exit(1)
 PY
 
-    if python -c "import pytest" 2>/dev/null; then
-      echo "[pre-push]   pytest -m \"not slow\"..."
-      python -m pytest -m "not slow" -p no:cacheprovider ||
-        { echo "[pre-push] tests failed: push aborted."; exit 1; }
-    else
-      echo "[pre-push]   pytest not found: skipping the tests."
-    fi
+    python -c "import pytest" 2>/dev/null ||
+      { echo "[pre-push] no pytest for this python: push aborted."; exit 1; }
+    echo "[pre-push]   pytest -m \"not slow\"..."
+    python -m pytest -m "not slow" -p no:cacheprovider ||
+      { echo "[pre-push] tests failed: push aborted."; exit 1; }
 
     echo "[pre-push]   autostat --version..."
     python -m autostat --version ||

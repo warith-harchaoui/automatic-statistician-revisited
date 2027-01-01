@@ -295,43 +295,6 @@ def weigh(scored: list[tuple[str, float, float]]) -> list[Plausible]:
     return sorted(out, key=lambda p: p.description_length)
 
 
-def grammar_pool(depth: int = 2, limit: int = 3000) -> list[ff.Kernel]:
-    """List the expressions the 2014 grammar reaches from noise in a few steps.
-
-    This is the space a prior spreads over: fitted on it, the prior says
-    which of the expressions the search could write look like the corpus.
-
-    Parameters
-    ----------
-    depth : int, optional
-        Grammar steps from the starting white noise.
-    limit : int, optional
-        Expressions kept at most, in the order they are reached.
-
-    Returns
-    -------
-    list of Kernel
-        Distinct expressions, in canonical form.
-    """
-    from . import grammar
-    from .search import Experiment
-
-    exp = Experiment.abcd_2014()
-    frontier = [ff.NoiseKernel()]
-    seen: dict[str, ff.Kernel] = {}
-    for _ in range(depth):
-        frontier = grammar.expand_kernels(1, frontier, exp.base_kernels, exp.rules)
-        for kernel in frontier:
-            # Unfitted kernels have no parameters to simplify with; their
-            # canonical form is enough to tell structures apart.
-            canonical = kernel.canonical()
-            seen.setdefault(canonical.structure_key(), canonical)
-        frontier = frontier[:limit]
-        if len(seen) >= limit:
-            break
-    return list(seen.values())[:limit]
-
-
 def published_corpus() -> list[ff.Kernel]:
     """Return the 130 level winners the 2014 system published, as a corpus.
 

@@ -681,7 +681,7 @@ def kumo_lags(s: Series) -> Forecast:
     x, y = _lag_matrix(diff, lags)
     names = [f"lag{i}" for i in range(lags)]
 
-    def table(values: np.ndarray, columns: list[str]):
+    def table(values: np.ndarray, columns: list[str]) -> Any:
         """Wrap an array as an ``sdm.TableTensor``.
 
         Parameters

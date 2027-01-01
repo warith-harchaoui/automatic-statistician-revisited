@@ -163,6 +163,8 @@ def test_the_log_goes_to_stderr_and_stdout_stays_one_json_object(tmp_path):
         capture_output=True,
         text=True,
         env=env,
+        # A search, on a loaded machine: minutes, never forever.
+        timeout=900,
     )
     assert done.returncode == 0, done.stderr
     assert "structure" in json.loads(done.stdout)
@@ -178,7 +180,9 @@ def test_importing_the_library_loads_no_surface():
         "import sys, autostat; "
         "print([m for m in ('click', 'fastapi', 'fastapi_mcp', 'uvicorn') if m in sys.modules])"
     )
-    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=300
+    )
     assert done.stdout.strip() == "[]", done.stderr
 
 

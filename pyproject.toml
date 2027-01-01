@@ -81,13 +81,19 @@ target-version = "py311"
 src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "D"]
+# ANN: CODING.md asks for typed signatures, private helpers included.
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "D", "ANN001", "ANN201", "ANN202", "ANN204"]
 ignore = [
     "D203",  # conflicts with D211
     "D213",  # conflicts with D212
     "D401",  # numpydoc allows a noun phrase for accessors
     "E501",  # the formatter owns line length; long sentences stay whole
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Pytest fixtures and parametrised arguments: typed by what pytest injects,
+# a deviation from CODING.md recorded here rather than hidden.
+"tests/**" = ["ANN001", "ANN201", "ANN202"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "numpy"

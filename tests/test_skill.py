@@ -175,7 +175,7 @@ def test_the_checker_needs_no_dependency():
     """It runs in an isolated interpreter, as an uploaded skill would."""
     script = SKILL / "scripts" / "check_report.py"
     done = subprocess.run(
-        [sys.executable, "-I", str(script)], capture_output=True, text=True
+        [sys.executable, "-I", str(script)], capture_output=True, text=True, timeout=300
     )
     assert done.returncode == 2
     assert "usage" in done.stderr

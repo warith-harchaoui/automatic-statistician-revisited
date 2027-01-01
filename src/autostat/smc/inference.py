@@ -693,7 +693,13 @@ class AutoGP:
         t, y = self.scaling.t(self.t), self.scaling.y(self.y)
         return (t, y) if order is None else (t[order], y[order])
 
-    def _reweight(self, t_old, y_old, t_new, y_new) -> None:
+    def _reweight(
+        self,
+        t_old: np.ndarray,
+        y_old: np.ndarray,
+        t_new: np.ndarray,
+        y_new: np.ndarray,
+    ) -> None:
         """Add each particle's predictive log likelihood of the new data.
 
         The increment is the log likelihood of the new data minus that of
