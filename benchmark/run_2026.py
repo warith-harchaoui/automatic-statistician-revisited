@@ -59,6 +59,7 @@ Warith Harchaoui <warithmetics@deraison.ai>
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import logging
 import sys
@@ -775,15 +776,55 @@ def _search(
 
     folder = f"{preset}-depth{max_depth}" + (f"-{helper}" if helper else "")
     path = RESULTS / "searches" / folder / f"{s.name}.json"
-    if path.exists():
-        return SearchResult.load(path)
     exp = getattr(Experiment, preset)(
         max_depth=max_depth, n_jobs=n_jobs, **HELPERS[helper]
     )
+    key = _inputs_key(s, exp)
+    if path.exists():
+        kept = json.loads(path.read_text()).get("inputs")
+        if kept == key:
+            return SearchResult.load(path)
+        if kept is None:
+            # Kept before searches recorded their inputs: reused, said aloud.
+            LOGGER.warning("%s: search kept without its inputs' key; reused", path)
+            return SearchResult.load(path)
+        LOGGER.warning(
+            "%s: data or settings changed since it was kept; searching again", path
+        )
     result = search(s.x_train, s.y_train, exp)
     path.parent.mkdir(parents=True, exist_ok=True)
-    result.save(path)
+    path.write_text(
+        json.dumps({**result.to_dict(), "inputs": key}, indent=2, default=float)
+    )
     return SearchResult.load(path)
+
+
+def _inputs_key(s: Series, exp: Any) -> str:
+    """SHA-256 of what a search depends on: the training data and its settings.
+
+    The worker count is left out: it changes the time a search takes, not
+    what it finds.
+
+    Parameters
+    ----------
+    s : Series
+        The series searched.
+    exp : autostat.Experiment
+        The settings.
+
+    Returns
+    -------
+    str
+        Hexadecimal digest.
+    """
+    from dataclasses import asdict
+
+    settings = {k: v for k, v in asdict(exp).items() if k != "n_jobs"}
+    digest = hashlib.sha256()
+    for part in (s.x_train, s.y_train):
+        digest.update(np.ascontiguousarray(part, dtype=np.float64).tobytes())
+    digest.update(json.dumps(settings, sort_keys=True, default=str).encode())
+    return digest.hexdigest()
 
 
 def _autostat(

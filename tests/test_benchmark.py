@@ -331,3 +331,39 @@ def test_a_run_on_some_series_keeps_the_others(tmp_path, monkeypatch):
     table = pd.read_parquet(tmp_path / "m.parquet")
     assert sorted(table["dataset"].unique()) == ["a", "b"]
     assert len(table) == 4
+
+
+def test_a_kept_search_is_reused_only_for_the_same_inputs(tmp_path, monkeypatch):
+    """Changed data trigger a new search; the same data read the kept one."""
+    import autostat
+
+    bench = _run_2026()
+    monkeypatch.setattr(bench, "RESULTS", tmp_path)
+    calls, original = [], autostat.search
+
+    def counted(x, y, exp):
+        """Count searches, returning a tiny real one.
+
+        Parameters
+        ----------
+        x, y : numpy.ndarray
+            The data.
+        exp : autostat.Experiment
+            The settings.
+
+        Returns
+        -------
+        autostat.SearchResult
+            The search.
+        """
+        calls.append(len(y))
+        return original(x, y, exp)
+
+    monkeypatch.setattr(autostat, "search", counted)
+    x = np.linspace(0, 1, 12)
+    one = bench.Series("s", x, np.sin(6 * x), x[:2] + 1, x[:2], season=1)
+    two = bench.Series("s", x, np.cos(6 * x), x[:2] + 1, x[:2], season=1)
+    bench._search("abcd_2014", 1, 1, one)
+    bench._search("abcd_2014", 1, 1, one)
+    bench._search("abcd_2014", 1, 1, two)
+    assert calls == [12, 12]

@@ -256,12 +256,21 @@ class SearchResult:
         The settings used.
     seconds : float
         Wall-clock time.
+    fitted : list of dict, optional
+        Per level, the candidates fitted and how many were left out: out of
+        bounds, failed (no finite score), or kept although their optimiser
+        raised. What the ranking of a level rests on.
+    stopped : str, optional
+        Why the search ended: ``"max_depth"``, ``"no_improvement"`` or
+        ``"every candidate failed"``.
     """
 
     best: GPModel
     levels: list[list[GPModel]]
     experiment: Experiment
     seconds: float
+    fitted: list[dict[str, int]] = field(default_factory=list)
+    stopped: str = ""
 
     def best_per_level(self) -> list[GPModel]:
         """List the winner of each level.
@@ -286,6 +295,8 @@ class SearchResult:
             "levels": [[m.to_dict() for m in level[:5]] for level in self.levels],
             "experiment": asdict(self.experiment),
             "seconds": self.seconds,
+            "fitted": self.fitted,
+            "stopped": self.stopped,
         }
 
     @classmethod
@@ -315,6 +326,9 @@ class SearchResult:
             levels=[[GPModel.from_dict(m) for m in level] for level in data["levels"]],
             experiment=Experiment(**settings),
             seconds=float(data["seconds"]),
+            # Searches saved before these were recorded have neither.
+            fitted=data.get("fitted", []),
+            stopped=data.get("stopped", ""),
         )
 
     def save(self, path: str | Path) -> None:
@@ -779,6 +793,8 @@ def search(
 
         LOGGER.info("breaks detected at %s", shape["break_hints"])
         proposers.append(proposals)
+    fitted: list[dict[str, int]] = []
+    stopped = "max_depth"
     for depth in range(exp.max_depth):
         known = {m.kernel.structure_key() for m in current}
         for proposer in proposers:
@@ -803,8 +819,18 @@ def search(
         scored = _evaluate(current, x, y, exp, seed=exp.random_seed + depth)
         in_bounds = [m for m in scored if not m.out_of_bounds(shape)]
         valid = [m for m in in_bounds if math.isfinite(m.score(exp.score))]
+        fitted.append(
+            {
+                "level": depth,
+                "candidates": len(scored),
+                "out_of_bounds": len(scored) - len(in_bounds),
+                "failed": len(in_bounds) - len(valid),
+                "optimiser_raised": sum(bool(m.optimiser_error) for m in valid),
+            }
+        )
         if not valid:
             LOGGER.warning("level %d: every candidate failed; stopping", depth)
+            stopped = "every candidate failed"
             break
         valid.sort(key=lambda m: m.score(exp.score))
         levels.append(valid)
@@ -829,6 +855,7 @@ def search(
         )
         if "no_improvement" in exp.stopping_criteria and stalled_levels >= exp.patience:
             LOGGER.info("no improvement for %d level(s); stopping", stalled_levels)
+            stopped = "no_improvement"
             break
         best_score = min(best_score, new_best)
         current = _expand(best_models, ndim, exp)
@@ -857,7 +884,9 @@ def search(
         raise RuntimeError("no candidate structure could be fitted")
     winners = (level[0] for level in levels)
     overall = min(winners, key=lambda m: m.score(exp.score))
-    return SearchResult(overall, levels, exp, time.perf_counter() - started)
+    return SearchResult(
+        overall, levels, exp, time.perf_counter() - started, fitted, stopped
+    )
 
 
 def _as_tuples(value: Any) -> Any:

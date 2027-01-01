@@ -114,7 +114,11 @@ def inner_factor(model, s) -> float:
         refit = model
     mean, var = posterior(refit, x_in, y_in, x_out, noise=True)
     z = np.abs(y_out - mean) / np.sqrt(var)
-    return float(max(1.0, np.quantile(z, 0.9) / Z90))
+    factor = float(np.quantile(z, 0.9) / Z90)
+    if not np.isfinite(factor):
+        # max(1.0, nan) is 1.0: a failed forecast would read as calibrated.
+        raise ValueError(f"{s.name}: the widening factor is {factor}")
+    return max(1.0, factor)
 
 
 def tempered(models, s, temperature: float) -> tuple[np.ndarray, np.ndarray]:

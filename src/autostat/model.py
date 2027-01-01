@@ -35,6 +35,7 @@ in ``LICENSE-ORIGINAL``.
 from __future__ import annotations
 
 import contextlib
+import logging
 import math
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -45,6 +46,7 @@ import torch
 
 from . import kernels as ff
 
+LOGGER = logging.getLogger(__name__)
 _LOG_2PI = math.log(2 * math.pi)
 
 #: Relative diagonal jitter tried in order until the Cholesky factor exists.
@@ -75,6 +77,9 @@ class GPModel:
         Negative log marginal likelihood at the fitted parameters.
     ndata : int, optional
         Number of observations ``nll`` was computed on.
+    optimiser_error : str, optional
+        Why the optimiser stopped early, when it raised: the fit then keeps
+        the best point it saw, possibly its start. Empty when it did not.
     """
 
     kernel: ff.Kernel
@@ -82,6 +87,7 @@ class GPModel:
     lik_sf: float = -math.inf
     nll: float = math.nan
     ndata: int = 0
+    optimiser_error: str = ""
 
     def copy(self) -> GPModel:
         """Return a deep copy.
@@ -92,7 +98,12 @@ class GPModel:
             Shares no mutable state with ``self``.
         """
         return GPModel(
-            self.kernel.copy(), self.mean_const, self.lik_sf, self.nll, self.ndata
+            self.kernel.copy(),
+            self.mean_const,
+            self.lik_sf,
+            self.nll,
+            self.ndata,
+            self.optimiser_error,
         )
 
     # Scores
@@ -230,6 +241,11 @@ class GPModel:
             "ndata": self.ndata,
             "bic": self.bic if self.ndata else None,
             "structure": self.kernel.structure(),
+            **(
+                {"optimiser_error": self.optimiser_error}
+                if self.optimiser_error
+                else {}
+            ),
         }
 
     @classmethod
@@ -252,6 +268,7 @@ class GPModel:
             spec.get("lik_sf", -math.inf),
             spec.get("nll", math.nan),
             spec.get("ndata", 0),
+            spec.get("optimiser_error", ""),
         )
 
     # Parameters as one vector
@@ -445,7 +462,7 @@ def negative_log_likelihood(
     )
 
 
-def _minimise(model: GPModel, x: torch.Tensor, y: torch.Tensor, iters: int) -> None:
+def _minimise(model: GPModel, x: torch.Tensor, y: torch.Tensor, iters: int) -> str:
     """Run L-BFGS from the model's parameters and keep the best point seen.
 
     Parameters
@@ -459,12 +476,13 @@ def _minimise(model: GPModel, x: torch.Tensor, y: torch.Tensor, iters: int) -> N
 
     Returns
     -------
-    None
-        The result is written into ``model``.
+    str
+        Why the optimiser raised, or ``""``; the best point seen is written
+        into ``model`` either way.
     """
     theta0 = model.theta_vector()
     if theta0.size == 0 or iters <= 0:
-        return
+        return ""
     theta = torch.tensor(theta0, dtype=torch.float64, requires_grad=True)
     best = {"value": math.inf, "theta": theta0.copy()}
     optimiser = torch.optim.LBFGS(
@@ -506,9 +524,16 @@ def _minimise(model: GPModel, x: torch.Tensor, y: torch.Tensor, iters: int) -> N
     # RuntimeError, or an IndexError from the strong-Wolfe line search of
     # torch's L-BFGS when its bracket collapses. The best parameters seen so
     # far are kept either way.
-    with contextlib.suppress(RuntimeError, IndexError):
+    error = ""
+    try:
         optimiser.step(closure)
+    except (RuntimeError, IndexError) as raised:
+        error = f"{type(raised).__name__}: {raised}"[:200]
+    if not math.isfinite(best["value"]):
+        # Not one finite value: the parameters are still the starting ones.
+        error = error or "no finite likelihood: the parameters are the starting ones"
     model.load_theta_vector(best["theta"])
+    return error
 
 
 @contextlib.contextmanager
@@ -574,14 +599,17 @@ def fit(
         if subset and n > subset_size:
             rng = np.random.default_rng(seed)
             idx = torch.as_tensor(np.sort(rng.choice(n, subset_size, replace=False)))
-            _minimise(out, xt[idx], yt[idx], iters)
-            _minimise(out, xt, yt, full_iters)
+            errors = [
+                _minimise(out, xt[idx], yt[idx], iters),
+                _minimise(out, xt, yt, full_iters),
+            ]
         else:
-            _minimise(out, xt, yt, iters)
+            errors = [_minimise(out, xt, yt, iters)]
         with torch.no_grad():
             theta = torch.as_tensor(out.theta_vector())
             value = negative_log_likelihood(out, xt, yt, theta)
     out.nll = float(value) if torch.isfinite(value) else math.nan
+    out.optimiser_error = "; ".join(e for e in errors if e)
     out.ndata = n
     return out
 
@@ -753,6 +781,12 @@ def mixture_posterior(
         try:
             moments.append(posterior(model, x, y, x_star, noise=noise))
         except np.linalg.LinAlgError:
+            # Said aloud: the remaining weights are renormalised without it.
+            LOGGER.warning(
+                "mixture: %s (weight %.3f) has no posterior; left out",
+                model.kernel.structure(),
+                w,
+            )
             continue
         kept.append(w)
     if not kept:

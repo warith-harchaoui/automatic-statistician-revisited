@@ -104,6 +104,9 @@ def one(seed: int, settings: dict[str, Any]) -> dict[str, Any]:
         spread = float(np.std(signal[0]))
         if math.isfinite(spread) and spread > 1e-6:
             break
+    else:
+        # Twenty flat or failed draws: no signal worth recovering.
+        raise RuntimeError(f"seed {seed}: no structure gave a signal that varies")
     y = signal[0] + NOISE * spread * rng.standard_normal(X.size)
     tic = time.perf_counter()
     result = search(X, y, Experiment.abcd_2014(random_seed=seed, **settings))

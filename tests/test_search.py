@@ -13,6 +13,7 @@ import pytest
 from autostat import Experiment, search
 from autostat import kernels as ff
 from autostat.model import GPModel, fit
+from autostat.search import SearchResult
 from conftest import nll_at_published
 
 
@@ -195,3 +196,47 @@ def test_a_fit_gives_torch_back_its_thread_count():
         assert torch.get_num_threads() == 3
     finally:
         torch.set_num_threads(before)
+
+
+def test_an_optimiser_that_raises_is_recorded_on_the_model(monkeypatch):
+    """The fit keeps its best point and says the optimiser stopped early.
+
+    The error used to be suppressed without a trace: a model scored at its
+    starting parameters looked like one that had converged.
+    """
+    import torch
+
+    from autostat import kernels as ff
+    from autostat.model import GPModel, fit
+
+    def broken(self, closure):
+        """Fail as a collapsing line search does.
+
+        Parameters
+        ----------
+        self : torch.optim.LBFGS
+            The optimiser.
+        closure : callable
+            Unused.
+        """
+        raise RuntimeError("line search collapsed")
+
+    monkeypatch.setattr(torch.optim.LBFGS, "step", broken)
+    x = np.linspace(0, 1, 20)
+    model = fit(GPModel(ff.NoiseKernel(0.0)), x, np.sin(x), iters=5)
+    assert "line search collapsed" in model.optimiser_error
+    assert GPModel.from_dict(model.to_dict()).optimiser_error == model.optimiser_error
+
+
+def test_the_search_says_what_each_level_rests_on(tmp_path):
+    """Counts per level and the reason it stopped survive a save and a load."""
+    x = np.linspace(0, 1, 30)
+    y = np.sin(6 * x) + 0.1 * np.random.default_rng(0).standard_normal(30)
+    exp = Experiment.abcd_2014(max_depth=2, n_jobs=1, n_rand=2, iters=10)
+    result = search(x, y, exp)
+    assert [level["level"] for level in result.fitted] == [0, 1]
+    assert all(level["candidates"] > 0 for level in result.fitted)
+    assert result.stopped == "max_depth"
+    result.save(tmp_path / "s.json")
+    again = SearchResult.load(tmp_path / "s.json")
+    assert (again.fitted, again.stopped) == (result.fitted, result.stopped)
