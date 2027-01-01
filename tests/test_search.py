@@ -178,3 +178,20 @@ def test_the_same_fit_gives_the_same_result(n):
     model = GPModel(kernel, lik_sf=-np.inf, ndata=n)
     fits = [fit(model, x, y, iters=100) for _ in range(4)]
     assert len({(m.nll, *m.theta_vector()) for m in fits}) == 1
+
+
+def test_a_fit_gives_torch_back_its_thread_count():
+    """A fit runs on one thread and restores the caller's setting after."""
+    import torch
+
+    from autostat import kernels as ff
+    from autostat.model import GPModel, fit
+
+    before = torch.get_num_threads()
+    torch.set_num_threads(3)
+    try:
+        x = np.linspace(0, 1, 20)
+        fit(GPModel(ff.NoiseKernel(0.0)), x, np.sin(x), iters=5)
+        assert torch.get_num_threads() == 3
+    finally:
+        torch.set_num_threads(before)

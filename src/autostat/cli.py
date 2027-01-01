@@ -34,6 +34,7 @@ import logging
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import click
 import os_helper as osh
@@ -48,6 +49,36 @@ LOGGER = logging.getLogger("autostat")
 EXIT_INVALID = 2
 #: Exit status when the search or a compiler fails on valid input.
 EXIT_FAILED = 1
+
+
+class _Workers(click.ParamType):
+    """A worker count: any integer but 0, which joblib reads as no worker."""
+
+    name = "integer"
+
+    def convert(
+        self, value: Any, param: click.Parameter | None, ctx: click.Context | None
+    ) -> int:
+        """Read the value, refusing 0.
+
+        Parameters
+        ----------
+        value : Any
+            What was typed.
+        param : click.Parameter or None
+            The option.
+        ctx : click.Context or None
+            The command's context.
+
+        Returns
+        -------
+        int
+            The worker count; -1 uses every core.
+        """
+        number = click.INT.convert(value, param, ctx)
+        if number == 0:
+            self.fail("0 workers cannot run; use -1 for every core", param, ctx)
+        return number
 
 
 @click.command(
@@ -72,19 +103,35 @@ EXIT_FAILED = 1
     help="Search configuration.",
 )
 @click.option(
-    "--max-depth", type=int, default=10, show_default=True, help="Search levels."
+    "--max-depth",
+    type=click.IntRange(1, 20),
+    default=10,
+    show_default=True,
+    help="Search levels.",
 )
 @click.option(
     "--max-points",
-    type=int,
+    # Exact inference costs time cubic in the points: 5,000 already takes
+    # a hundred times longer than the 1,000 the original kept.
+    type=click.IntRange(3, 5000),
     default=1000,
     show_default=True,
     help="Bin longer series to this size.",
 )
 @click.option(
-    "--n-jobs", type=int, default=-1, show_default=True, help="Worker processes."
+    "--n-jobs",
+    type=_Workers(),
+    default=-1,
+    show_default=True,
+    help="Worker processes; -1 uses every core.",
 )
-@click.option("--seed", type=int, default=1, show_default=True, help="Random seed.")
+@click.option(
+    "--seed",
+    type=click.IntRange(min=0),
+    default=1,
+    show_default=True,
+    help="Random seed.",
+)
 @click.option(
     "--patience",
     type=click.IntRange(min=0),

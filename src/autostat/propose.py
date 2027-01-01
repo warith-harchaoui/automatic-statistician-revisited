@@ -394,8 +394,11 @@ class Proposer:
         list of Kernel
             Distinct parsed structures, unfitted.
         """
+        # Built outside the try: a bug in the prompt is ours, not the model's,
+        # and must not pass for a server that did not answer.
+        text = prompt(shape, models, self.context, self.count)
         try:
-            answer = self.ask(prompt(shape, models, self.context, self.count))
+            answer = self.ask(text)
         except Exception as error:
             self.history.append({"level": depth, "error": str(error)[:300]})
             LOGGER.warning("level %d: the language model failed: %s", depth, error)

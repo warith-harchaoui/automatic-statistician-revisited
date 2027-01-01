@@ -302,3 +302,10 @@ def test_a_proposer_leaves_the_search_duration_intact():
     tic = time.perf_counter()
     result = search(x, y, exp, propose=proposer)
     assert 0 < result.seconds <= time.perf_counter() - tic
+
+
+def test_a_bug_in_the_prompt_is_raised_not_blamed_on_the_model():
+    """Only the call to the model is forgiven; a malformed summary raises."""
+    proposer = Proposer(ask=lambda _: "SE")
+    with pytest.raises(KeyError):
+        proposer([], {}, 0)

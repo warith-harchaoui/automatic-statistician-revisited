@@ -194,3 +194,28 @@ def test_a_deep_search_needs_a_patience(client):
     body = {"values": [1.0, 2.0, 3.0], "max_depth": 7}
     refused = client.post("/v1/analyses", json=body).json()
     assert "patience" in refused["error"]["message"]
+
+
+def test_a_second_analysis_waits_its_turn_with_a_503(client, monkeypatch):
+    """With every slot taken, a request is refused at once, with Retry-After.
+
+    Parameters
+    ----------
+    client : fastapi.testclient.TestClient
+        Fixture: the API.
+    monkeypatch : pytest.MonkeyPatch
+        Replaces the slots with a full one.
+    """
+    import importlib
+    import threading
+
+    # ``autostat.api.app`` is also the name of the application object.
+    module = importlib.import_module("autostat.api.app")
+
+    full = threading.BoundedSemaphore(1)
+    full.acquire()
+    monkeypatch.setattr(module, "_SLOTS", full)
+    response = client.post("/v1/analyses", json={"values": [1.0, 2.0, 3.0]})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "busy"
+    assert response.headers["retry-after"] == "30"

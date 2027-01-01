@@ -20,7 +20,10 @@ from __future__ import annotations
 
 import os
 import re
+import threading
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
@@ -41,9 +44,44 @@ from .schemas import (
 ERRORS = {
     404: {"model": ErrorEnvelope, "description": "No such report or file."},
     422: {"model": ErrorEnvelope, "description": "Invalid input."},
+    503: {"model": ErrorEnvelope, "description": "Every analysis slot is busy."},
 }
 
 _REPORT_ID = re.compile(r"^[0-9a-f]{32}$")
+
+#: Analyses allowed to run at once (``AUTOSTAT_MAX_JOBS``, default 1). A
+#: search is CPU-bound for minutes: without a bound, forty requests would
+#: run forty searches side by side, in the thread pool FastAPI gives plain
+#: ``def`` routes.
+_SLOTS = threading.BoundedSemaphore(
+    max(1, int(os.environ.get("AUTOSTAT_MAX_JOBS", "1")))
+)
+
+
+@contextmanager
+def _slot() -> Iterator[None]:
+    """Hold one analysis slot, or answer 503 at once when none is free.
+
+    Yields
+    ------
+    None
+        While the caller holds the slot.
+
+    Raises
+    ------
+    HTTPException
+        503 with ``Retry-After`` when every slot is taken.
+    """
+    if not _SLOTS.acquire(blocking=False):
+        raise HTTPException(
+            503,
+            "every analysis slot is busy; retry later",
+            headers={"Retry-After": "30"},
+        )
+    try:
+        yield
+    finally:
+        _SLOTS.release()
 
 
 def reports_root() -> Path:
@@ -183,15 +221,16 @@ def describe_published(request: PublishedRequest) -> Analysis:
     Analysis
         The structure, its score, the component summaries and the report's id.
     """
-    report_id, folder = _new_report()
-    outcome = service.describe_published(
-        request.series,
-        folder,
-        check=request.check,
-        report_format=request.report_format,
-        pdf=request.pdf,
-        symbolic=request.symbolic,
-    )
+    with _slot():
+        report_id, folder = _new_report()
+        outcome = service.describe_published(
+            request.series,
+            folder,
+            check=request.check,
+            report_format=request.report_format,
+            pdf=request.pdf,
+            symbolic=request.symbolic,
+        )
     return _analysis(report_id, outcome, request.report_format)
 
 
@@ -222,20 +261,21 @@ def analyse_series(request: AnalysisRequest) -> Analysis:
         The structure, its score, the component summaries and the report's id.
     """
     series = service.series_from_values(request.values, request.times)
-    report_id, folder = _new_report()
-    outcome = service.analyse_series(
-        series,
-        request.name,
-        folder,
-        preset=request.preset,
-        max_depth=request.max_depth,
-        patience=request.patience,
-        symbolic=request.symbolic,
-        n_jobs=1,
-        check=request.check,
-        report_format=request.report_format,
-        pdf=request.pdf,
-    )
+    with _slot():
+        report_id, folder = _new_report()
+        outcome = service.analyse_series(
+            series,
+            request.name,
+            folder,
+            preset=request.preset,
+            max_depth=request.max_depth,
+            patience=request.patience,
+            symbolic=request.symbolic,
+            n_jobs=1,
+            check=request.check,
+            report_format=request.report_format,
+            pdf=request.pdf,
+        )
     return _analysis(report_id, outcome, request.report_format)
 
 
@@ -362,8 +402,10 @@ def create_app() -> FastAPI:
         fastapi.responses.JSONResponse
             The enveloped error.
         """
-        code = "not_found" if error.status_code == 404 else "http_error"
-        return _envelope(error.status_code, code, str(error.detail))
+        code = {404: "not_found", 503: "busy"}.get(error.status_code, "http_error")
+        response = _envelope(error.status_code, code, str(error.detail))
+        response.headers.update(error.headers or {})
+        return response
 
     @api.exception_handler(RequestValidationError)
     def _invalid_request(_: Request, error: RequestValidationError) -> JSONResponse:

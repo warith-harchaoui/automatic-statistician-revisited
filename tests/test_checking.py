@@ -7,6 +7,8 @@ Warith Harchaoui <warithmetics@deraison.ai>
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pytest
 
@@ -44,3 +46,24 @@ def test_every_airline_check_is_a_probability(airline, airline_final):
     checks = check_model(model, components(model), x, y, samples=200)
     values = np.array([list(c.as_dict().values()) for c in checks])
     assert ((values >= 0) & (values <= 1)).all()
+
+
+def test_mmd_finds_no_difference_between_copies_of_one_point():
+    """Identical constant samples are indistinguishable, not a certain failure.
+
+    The kernel width came out 0, so the statistic divided by 0 and the test
+    reported p = 0, the strongest failure it can report.
+    """
+    rng = np.random.default_rng(0)
+    assert mmd_test(np.ones((40, 2)), np.ones((40, 2)), rng, 50) == 1.0
+
+
+def test_mmd_width_survives_a_sample_that_mostly_repeats():
+    """Most points equal, one outlier: the width comes from the pairs that differ."""
+    rng = np.random.default_rng(0)
+    a = np.zeros((40, 2))
+    a[0] = 5.0
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        p = mmd_test(a, a.copy(), rng, 50)
+    assert p > 0.05

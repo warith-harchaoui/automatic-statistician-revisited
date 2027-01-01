@@ -265,3 +265,25 @@ def test_a_failed_run_answers_with_an_error_envelope(client, monkeypatch):
         "code": "failed",
         "message": "no candidate structure could be fitted",
     }
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"path": "x.csv", "max_depth": [1]},
+        {"path": ["a"]},
+        {"path": "x.csv", "max_points": 10**9},
+        {"path": "x.csv", "seed": -5},
+        {"path": "x.csv", "n_jobs": 0},
+    ],
+)
+def test_the_form_refuses_what_the_command_line_refuses(fields):
+    """A list, an out-of-range number or zero workers is a ValueError (a 422).
+
+    Parameters
+    ----------
+    fields : dict
+        One malformed form.
+    """
+    with pytest.raises(ValueError):
+        run_options(fields)

@@ -366,3 +366,12 @@ def test_a_failed_search_ends_with_a_message_not_a_traceback(
     pd.DataFrame({"t": np.arange(10), "y": np.zeros(10)}).to_csv(path, index=False)
     assert main([str(path), "--time", "t"]) == 1
     assert "no candidate structure could be fitted" in caplog.text
+
+
+def test_a_column_name_cannot_choose_the_report_folder():
+    """Slashes and dots in a column name stay inside one folder name."""
+    from autostat.service import default_out_dir
+
+    out = default_out_dir(Path("data.csv"), "a/../../b c")
+    assert out == Path("autostat_data_a_.._.._b_c")
+    assert len(out.parts) == 1

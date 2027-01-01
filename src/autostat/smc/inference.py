@@ -52,6 +52,7 @@ import torch
 from joblib import Parallel, delayed
 from scipy import special
 
+from ..model import one_torch_thread
 from . import moves
 from .tree import (
     Config,
@@ -340,6 +341,7 @@ def rejuvenate_parameters(
     return particle, accepted, trials
 
 
+@one_torch_thread()
 def rejuvenate_structure(
     particle: Particle,
     config: Config,
@@ -372,7 +374,6 @@ def rejuvenate_structure(
     tuple
         New state and counts ``mh``, ``hmc``, ``hmc_trials``.
     """
-    torch.set_num_threads(1)
     rng = np.random.default_rng(seed)
     t_, y_ = _tensor(t), _tensor(y)
     stats = {"mh": 0, "hmc": 0, "hmc_trials": 0}

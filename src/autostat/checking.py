@@ -304,6 +304,11 @@ def _mmd_width(a: np.ndarray, b: np.ndarray, rng: np.random.Generator) -> float:
         )
     )
     median = np.sort(distances)[len(distances) // 2]
+    if median <= 0:
+        # Over half the pairs coincide: the width comes from the pairs that
+        # differ. With none, the caller has two copies of one point.
+        positive = distances[distances > 0]
+        median = float(np.median(positive)) if positive.size else 0.0
     widths = np.arange(1, MMD_WIDTHS + 1) * np.sqrt(0.5) * median / MMD_WIDTHS
     dim = a.shape[1]
     folds = [np.array_split(rng.permutation(len(p)), MMD_FOLDS) for p in (a, b)]
@@ -346,6 +351,10 @@ def mmd_test(
     scale = np.where(scale > 0, scale, 1.0)
     a, b = a / scale, b / scale
     width = _mmd_width(a, b, rng)
+    if width <= 0:
+        # Every point of both samples is the same point: nothing tells
+        # them apart. A width of 0 would divide by 0 and give p = 0.
+        return 1.0
     joint = np.vstack([a, b])
     gram = _rbf(joint, joint, width)
     m = len(a)

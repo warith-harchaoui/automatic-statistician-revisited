@@ -27,6 +27,7 @@ Warith Harchaoui <warithmetics@deraison.ai>
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -401,6 +402,28 @@ def analyse_series(
     return _outcome(result.best, report, None if out_dir is None else Path(out_dir))
 
 
+def default_out_dir(path: Path, column: str) -> Path:
+    """The report folder of a file's column: ``autostat_<stem>_<column>``.
+
+    A column name is data, not a path: anything but letters, digits, dots,
+    dashes and underscores becomes ``_``, so a slash cannot pick the folder.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        The data file.
+    column : str
+        The column analysed.
+
+    Returns
+    -------
+    pathlib.Path
+        A single folder name, relative to the working directory.
+    """
+    stem = re.sub(r"[^\w.-]+", "_", f"{path.stem}_{column}").strip("._")
+    return Path(f"autostat_{stem or 'series'}")
+
+
 def analyse_file(
     path: Path,
     time: str | None = None,
@@ -431,7 +454,7 @@ def analyse_file(
     """
     series = load_series(path, time, value)
     name = name or f"{path.stem}: {series.name}"
-    out_dir = out_dir or Path(f"autostat_{path.stem}_{series.name}")
+    out_dir = out_dir or default_out_dir(path, str(series.name))
     return analyse_series(series, name, out_dir, **options)
 
 

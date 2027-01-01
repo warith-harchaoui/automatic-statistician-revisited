@@ -204,6 +204,9 @@ def run_options(fields: dict[str, Any]) -> dict[str, Any]:
             # Click 8.2 says "no default" with a sentinel rather than None.
             values[name] = None if default is _UNSET else default
             continue
+        if not isinstance(raw, str | int | float | bool):
+            # A list or an object never fits one command-line option.
+            raise ValueError(f"{name}: expected a single value")
         try:
             values[name] = param.type.convert(raw, param, context)
         except click.BadParameter as error:
@@ -378,8 +381,9 @@ def create_gui_app() -> FastAPI:
         fastapi.responses.JSONResponse
             The outcome with a run id for its files, or a 422 error envelope.
         """
-        fields = await request.json()
         try:
+            # Invalid JSON is a ValueError too: the same 422 as a bad field.
+            fields = await request.json()
             options = run_options(fields if isinstance(fields, dict) else {})
             outcome = await _in_thread(analyse_file, **options)
         except (OSError, ValueError) as error:

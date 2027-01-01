@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import contextlib
 import math
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -510,6 +511,27 @@ def _minimise(model: GPModel, x: torch.Tensor, y: torch.Tensor, iters: int) -> N
     model.load_theta_vector(best["theta"])
 
 
+@contextlib.contextmanager
+def one_torch_thread() -> Iterator[None]:
+    """Run torch on one thread, then give the caller back its own setting.
+
+    A fit is small, and the search runs many side by side: one thread each
+    is faster. Setting it for good would slow every later torch call in the
+    process, a server's or a notebook's included.
+
+    Yields
+    ------
+    None
+        Inside the block, torch uses one thread.
+    """
+    before = torch.get_num_threads()
+    torch.set_num_threads(1)
+    try:
+        yield
+    finally:
+        torch.set_num_threads(before)
+
+
 def fit(
     model: GPModel,
     x: Any,
@@ -545,20 +567,20 @@ def fit(
         A fitted copy, ``nll`` computed on all the data (``nan`` on failure).
     """
     # One thread per fit: the search runs many fits in parallel processes.
-    torch.set_num_threads(1)
     out = model.copy()
     xt, yt = ff.as_input(x), _targets(y)
     n = yt.shape[0]
-    if subset and n > subset_size:
-        rng = np.random.default_rng(seed)
-        idx = torch.as_tensor(np.sort(rng.choice(n, subset_size, replace=False)))
-        _minimise(out, xt[idx], yt[idx], iters)
-        _minimise(out, xt, yt, full_iters)
-    else:
-        _minimise(out, xt, yt, iters)
-    with torch.no_grad():
-        theta = torch.as_tensor(out.theta_vector())
-        value = negative_log_likelihood(out, xt, yt, theta)
+    with one_torch_thread():
+        if subset and n > subset_size:
+            rng = np.random.default_rng(seed)
+            idx = torch.as_tensor(np.sort(rng.choice(n, subset_size, replace=False)))
+            _minimise(out, xt[idx], yt[idx], iters)
+            _minimise(out, xt, yt, full_iters)
+        else:
+            _minimise(out, xt, yt, iters)
+        with torch.no_grad():
+            theta = torch.as_tensor(out.theta_vector())
+            value = negative_log_likelihood(out, xt, yt, theta)
     out.nll = float(value) if torch.isfinite(value) else math.nan
     out.ndata = n
     return out
