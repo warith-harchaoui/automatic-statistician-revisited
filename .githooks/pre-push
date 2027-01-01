@@ -112,9 +112,30 @@ PY
 
     python -c "import pytest" 2>/dev/null ||
       { echo "[pre-push] no pytest for this python: push aborted."; exit 1; }
+    # Fingerprint of the installed packages, before and after the tests: a
+    # package another session reinstalls mid-run fails tests the code did not.
+    packages() {
+      python - <<'PY'
+import hashlib
+import site
+from pathlib import Path
+
+digest = hashlib.sha256()
+for root in site.getsitepackages():
+    for record in sorted(Path(root).glob("*.dist-info/RECORD")):
+        digest.update(f"{record}:{record.stat().st_mtime_ns}".encode())
+print(digest.hexdigest())
+PY
+    }
+    before="$(packages)"
     echo "[pre-push]   pytest -m \"not slow\"..."
-    python -m pytest -m "not slow" -p no:cacheprovider ||
-      { echo "[pre-push] tests failed: push aborted."; exit 1; }
+    if ! python -m pytest -m "not slow" -p no:cacheprovider; then
+      if [ "$(packages)" != "$before" ]; then
+        echo "[pre-push] tests failed while installed packages changed under them: rerun the push."
+      fi
+      echo "[pre-push] tests failed: push aborted."
+      exit 1
+    fi
 
     echo "[pre-push]   autostat --version..."
     python -m autostat --version ||
