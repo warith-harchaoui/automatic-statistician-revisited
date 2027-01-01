@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+- The benchmark scores a series only when a method forecast every held-out
+  step with a finite value. Pandas skipped a NaN step in the mean, so a
+  forecast that gave up halfway scored on the steps it had. A forecast
+  shorter than the horizon no longer leaves rows behind. A run with
+  `--series` merges into the method's results instead of replacing them. A
+  kept search is reused only for the data and settings it was run on. Every method left out is listed with its reason: operon's import
+  error, TabPFN-TS's licence and the partial spectral run were dropped
+  without a word before. No ranked number changes.
+- `benchmark/RESULTS.md` reads the table a second way. Each RMSE is divided
+  by the seasonal naive one before a geometric mean over the series. The
+  leader is then compared with every other method by a paired Wilcoxon test
+  under Holm's correction. Only the squared-exponential baseline of 2014 is
+  separated from the leader; the port comes at 0.65 of the seasonal naive
+  error, behind three foundation models. TimesFM 2.5 returns deciles only,
+  so its coverage is now read against an 80 % band.
+- `benchmark/recent/RESULTS.md` is published. On thirteen series whose tails
+  came out in 2026, the port makes 1.28 times the seasonal naive error, the
+  foundation models 0.84 to 0.89. Its claim that no model could have seen
+  the tails is corrected: Timestral 1.0 and Kumo Tabular came out while
+  they were published.
+- A search records why each level ranks what it ranks: candidates fitted,
+  out of bounds, failed, or kept though their optimiser raised, plus why the
+  search stopped. A fit records why its optimiser stopped early. A search
+  with a proposer no longer saves the machine's uptime as its duration.
+- The API runs one analysis at a time (`AUTOSTAT_MAX_JOBS`) and answers 503
+  when busy. The GUI answers 422 to malformed input, the command line
+  bounds its numbers, a column name cannot choose the report folder and a
+  dataset name cannot inject Markdown into the report. A fit gives torch
+  back its thread count.
+- The pre-push gate fails when ruff or pytest is missing instead of
+  skipping them. Ruff checks that every signature is typed, tests aside.
+- `doc/research/checking`: how often the model checks reject a right model.
+  On series drawn from the model itself, the MMD test rejects 88 to 100 %
+  of them. Each of its two samples is resampled on its own, which alone
+  makes it reject two samples of one distribution 90 % of the time. The six
+  other statistics stay at or below 7.5 %. A report now bolds a p-value
+  only after Holm's correction over every statistic of the model, never the
+  MMD, which it shows as the 2014 system computed it.
 - The package now depends on `os-helper>=5.1.0`. It runs the compilers and
   the PySR worker, takes the machine lock around md2pdf, calls Ollama and
   reads the GUI strings. The lock now holds on Windows too. A compiler that

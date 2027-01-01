@@ -34,12 +34,13 @@ What it produces
 Faithfulness
     The statistics, the sample count (1,000), the bandwidth selection for the
     MMD test (five-fold cross-validated kernel density likelihood over fifty
-    candidate widths) and the one-sided p-value convention are the
-    original's. One step is reinterpreted: ``checking_stats.m`` builds the
-    MMD's "posterior" sample with a covariance between resampled points that
-    mixes two index sets. This port states the intent instead: remove the
-    component's posterior mean at the resampled inputs and add a draw from
-    the component's prior there.
+    candidate widths) and the p-value conventions are the original's:
+    two-sided for the six posterior predictive statistics, one-sided for the
+    MMD permutation test. One step is reinterpreted. ``checking_stats.m``
+    builds the MMD's "posterior" sample with a covariance between resampled
+    points that mixes two index sets. This port states the intent instead,
+    removing the component's posterior mean at the resampled inputs and
+    adding a draw from the component's prior there.
 
 Author
 ------
@@ -70,8 +71,9 @@ MMD_FOLDS = 5
 class ComponentCheck:
     """Posterior predictive p-values for one component.
 
-    Every value is a two-sided p-value in ``[0, 1]``; small means the data
-    disagree with the component's prior on that statistic.
+    Every value is a p-value in ``[0, 1]``, two-sided except ``mmd``, a
+    one-sided permutation p-value. Small means the data disagree with the
+    component's prior on that statistic.
 
     Parameters
     ----------

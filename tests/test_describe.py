@@ -310,3 +310,18 @@ def test_the_machine_lock_is_exclusive_then_gives_way(monkeypatch, caplog):
         assert "running without the lock" in caplog.text
     finally:
         path.unlink(missing_ok=True)
+
+
+def test_a_p_value_is_flagged_only_when_it_survives_every_comparison():
+    """Holm over every statistic of the model: 0.001 survives, 0.03 does not.
+
+    Twelve statistics on two components give a p-value of 0.03 one chance in
+    three of appearing under a right model; the original bolded it anyway.
+    MMD is never weighed.
+    """
+    from autostat.checking import ComponentCheck
+    from autostat.describe import _flagged
+
+    first = ComponentCheck(0.001, 0.5, 0.5, 0.5, 0.5, 0.5, 0.0)
+    second = ComponentCheck(0.5, 0.03, 0.5, 0.5, 0.5, 0.5, 0.0)
+    assert _flagged([first, second]) == {(0, "qq_max")}

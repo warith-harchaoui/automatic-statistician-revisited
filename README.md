@@ -430,6 +430,10 @@ before exposing them.
   2014 kernels.
 - **Model checking is a screen.** A small p-value says the data disagree with
   a component's prior on one statistic. It does not say which model is right.
+  A report bolds a p-value only after Holm's correction over every statistic
+  of the model. Its MMD column rejects a right model on 88 to 100 % of
+  series drawn from it, so no report bolds it
+  ([doc/research/checking](doc/research/checking/README.md)).
 
 ## Citing
 

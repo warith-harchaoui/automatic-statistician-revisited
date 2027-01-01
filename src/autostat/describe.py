@@ -1079,8 +1079,45 @@ _TEX_SPECIAL = {
 }
 
 
-def _p(value: float, latex: bool = False) -> str:
-    """Format a p-value, bold below 0.05 as the original's report did.
+#: The statistics a report weighs, in table order. MMD is shown, never
+#: weighed: on series drawn from the model itself it rejects almost every
+#: time (``doc/research/checking``).
+_WEIGHED = ("qq_max", "qq_min", "acf_min", "acf_min_loc", "pxx_max", "pxx_max_loc")
+
+
+def _flagged(checks: list[ComponentCheck], level: float = 0.05) -> set[tuple[int, str]]:
+    """The p-values still small once every statistic of the model is counted.
+
+    The original bolded any p-value below 0.05: with six statistics per
+    component and several components, some fall below it by chance alone.
+    Holm's step-down correction over all of them holds the chance of any
+    false flag to ``level``.
+
+    Parameters
+    ----------
+    checks : list of ComponentCheck
+        One per component.
+    level : float, optional
+        Family-wise error rate.
+
+    Returns
+    -------
+    set of (int, str)
+        Component index and statistic name of each flagged p-value.
+    """
+    tests = sorted(
+        (getattr(c, name), i, name) for i, c in enumerate(checks) for name in _WEIGHED
+    )
+    flagged: set[tuple[int, str]] = set()
+    for rank, (value, i, name) in enumerate(tests):
+        if not value * (len(tests) - rank) < level:
+            break
+        flagged.add((i, name))
+    return flagged
+
+
+def _p(value: float, latex: bool = False, bold: bool = False) -> str:
+    """Format a p-value, bold when it is flagged.
 
     Parameters
     ----------
@@ -1088,6 +1125,8 @@ def _p(value: float, latex: bool = False) -> str:
         A p-value.
     latex : bool, optional
         Bold in LaTeX rather than in Markdown.
+    bold : bool, optional
+        Flagged by :func:`_flagged`.
 
     Returns
     -------
@@ -1095,7 +1134,7 @@ def _p(value: float, latex: bool = False) -> str:
         Markdown, or LaTeX when ``latex``.
     """
     text = f"{value:.3f}"
-    if value >= 0.05:
+    if not bold:
         return text
     return rf"\textbf{{{text}}}" if latex else f"**{text}**"
 
@@ -1602,8 +1641,13 @@ class Report:
             ]
         lines += [
             "Each statistic compares draws of a component's posterior with draws "
-            "of its prior. A small p-value (bold below 0.05) points at a property "
-            "of the data that the component's prior does not reproduce.",
+            "of its prior. A small p-value points at a property of the data that "
+            "the component's prior does not reproduce. Bold marks one still below "
+            "0.05 after Holm's correction over every statistic of the model.",
+            "",
+            "The MMD column is shown as the 2014 system computed it, never in "
+            "bold: on series drawn from the model itself it falls below 0.05 on "
+            r"88 to 100 \% of them (\texttt{doc/research/checking}).",
             "",
             r"\begin{center}",
             r"\begin{tabular}{lrrrrrrr}",
@@ -1612,18 +1656,16 @@ class Report:
             r"Pgram peak & MMD \\",
             r"\midrule",
         ]
+        flagged = _flagged(self.checks)
         for i, c in enumerate(self.checks):
             values = " & ".join(
-                _p(v, latex=True)
-                for v in (
-                    c.qq_max,
-                    c.qq_min,
-                    c.acf_min,
-                    c.acf_min_loc,
-                    c.pxx_max,
-                    c.pxx_max_loc,
-                    c.mmd,
-                )
+                [
+                    *(
+                        _p(getattr(c, name), latex=True, bold=(i, name) in flagged)
+                        for name in _WEIGHED
+                    ),
+                    _p(c.mmd, latex=True),
+                ]
             )
             lines.append(rf"{i + 1} & {values} \\")
         lines += [
@@ -1873,25 +1915,28 @@ class Report:
             return lines
         lines += [
             "Each statistic compares draws of a component's posterior with draws "
-            "of its prior. A small p-value (bold below 0.05) points at a property "
-            "of the data that the component's prior does not reproduce.",
+            "of its prior. A small p-value points at a property of the data that "
+            "the component's prior does not reproduce. Bold marks one still below "
+            "0.05 after Holm's correction over every statistic of the model.",
+            "",
+            "The MMD column is shown as the 2014 system computed it, never in "
+            "bold: on series drawn from the model itself it falls below 0.05 on "
+            "88 to 100 % of them (`doc/research/checking`).",
             "",
             "| # | QQ max | QQ min | ACF min | ACF min lag | Periodogram max | "
             "Periodogram peak | MMD |",
             "|---|---|---|---|---|---|---|---|",
         ]
+        flagged = _flagged(self.checks)
         for i, c in enumerate(self.checks):
             values = " | ".join(
-                _p(v)
-                for v in (
-                    c.qq_max,
-                    c.qq_min,
-                    c.acf_min,
-                    c.acf_min_loc,
-                    c.pxx_max,
-                    c.pxx_max_loc,
-                    c.mmd,
-                )
+                [
+                    *(
+                        _p(getattr(c, name), bold=(i, name) in flagged)
+                        for name in _WEIGHED
+                    ),
+                    _p(c.mmd),
+                ]
             )
             lines.append(f"| {i + 1} | {values} |")
         lines += [

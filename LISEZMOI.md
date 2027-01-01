@@ -465,7 +465,11 @@ placez-en une devant elles avant de les exposer.
   chaque structure dans les noyaux de 2014.
 - **La vérification du modèle est un crible.** Une petite p-valeur dit que les
   données contredisent l'a priori d'une composante sur une statistique. Elle
-  ne dit pas quel modèle a raison.
+  ne dit pas quel modèle a raison. Un rapport ne met une p-valeur en gras
+  qu'après la correction de Holm sur toutes les statistiques du modèle. Sa
+  colonne MMD rejette un modèle juste sur 88 à 100&nbsp;% des séries tirées
+  de lui&nbsp;: aucun rapport ne la met en gras
+  ([doc/research/checking](doc/research/checking/README.md)).
 
 ## Citer
 
