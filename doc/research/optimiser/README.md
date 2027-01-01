@@ -53,9 +53,10 @@ depth-5 winner. BIC and RMSE: lower is better.
 
 The port's gain therefore comes from the structures its five levels keep,
 which are often simpler than the ten-level winners (temperature
-`C + Per + SE` against `C + Per + SE + SE`; unemployment adds a `Lin` trend
-2014 did not have). BIC chooses what explains the training part; what
-continues it best is another question, which this benchmark answers only
-series by series. A selection score built for extrapolation (a
+`C + Per + SE` against `C + Per + SE + SE`, while unemployment adds a `Lin`
+trend 2014 did not have). BIC chooses what explains the training part. What
+continues it best is another question, which this benchmark answers one
+series at a time. A selection score built for extrapolation (a
 rolling-origin forecast error on the training part, as `tuning.py` does for
-LightGBM) is the next measurement.
+LightGBM) is measured in [selection](../selection/README.md). That score
+does not forecast better than BIC.

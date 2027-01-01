@@ -1,0 +1,903 @@
+[
+  {
+    "dataset": "01-airline",
+    "structures": [
+      "Lin x Lin + Lin x Lin x Per x SE + Lin x WN + SE",
+      "WN + Lin x Lin + Lin x Lin x Per x SE + SE",
+      "WN + Lin x Per x SE + Lin x Lin + SE",
+      "Lin + WN + Lin x Per x SE + SE",
+      "Lin + Lin x WN + Lin x Per x SE + SE",
+      "Lin + WN + Per x SE + SE",
+      "WN + Lin x SE + Per x SE + SE",
+      "WN + Per x SE + SE",
+      "WN + Lin x SE + SE",
+      "WN + Lin x WN + Lin x SE + SE"
+    ],
+    "structure_bic": [
+      996.9274771440787,
+      997.4297463901289,
+      998.6148857377265,
+      999.4077515594129,
+      999.7620820958382,
+      1023.7850105118154,
+      1028.3471673561528,
+      1061.6294282466351,
+      1205.6163778316102,
+      1212.310705840142
+    ],
+    "bic": {
+      "rmse": 15.044519660973082,
+      "coverage": 0.8,
+      "interval_score": 2.3526938697027977
+    },
+    "inner_error": [
+      0.6011644161065772,
+      0.5847911653335528,
+      0.6048288232090145,
+      0.8103588351218406,
+      0.848153146814746,
+      0.8550461623028974,
+      0.7934986518784388,
+      1.78573339473874,
+      2.4974168857970978,
+      2.50286406698863
+    ],
+    "bic_winner": "Lin x Lin + Lin x Lin x Per x SE + Lin x WN + SE",
+    "chosen": "WN + Lin x Lin + Lin x Lin x Per x SE + SE",
+    "changed": true,
+    "bic_conformal": {
+      "rmse": 15.044519660973082,
+      "coverage": 0.9333333333333333,
+      "interval_score": 2.2500630087926465,
+      "z_quantiles": [
+        -1.6710571193194335,
+        1.866689279010417
+      ]
+    },
+    "inner": {
+      "rmse": 16.82078208125635,
+      "coverage": 0.7333333333333333,
+      "interval_score": 2.9678079704911644
+    },
+    "inner_conformal": {
+      "rmse": 16.82078208125635,
+      "coverage": 0.8,
+      "interval_score": 2.581342426365791,
+      "z_quantiles": [
+        -1.6925427070221883,
+        1.921227438658346
+      ]
+    }
+  },
+  {
+    "dataset": "02-solar",
+    "structures": [
+      "CW(CP(WN, WN) + SE + SE, C + WN)",
+      "CW(WN + Lin x WN + Lin x SE + SE + SE, C + WN)",
+      "CW(CW(SE, SE) + WN + SE, C + WN)",
+      "CW(CP(SE, SE) + WN + SE, C + WN)",
+      "CW(WN + SE + SE, C + WN)",
+      "CW(WN + SE + SE, WN + SE)",
+      "CW(SE + SE, WN + SE)",
+      "CW(WN + SE + SE, WN + SE + SE)",
+      "CW(WN + SE, WN + SE) + SE",
+      "CW(WN + SE, WN + SE)"
+    ],
+    "structure_bic": [
+      -780.7211535267479,
+      -771.1359684962196,
+      -772.2164570945287,
+      -769.6563278756638,
+      -745.0521079773506,
+      -721.4666808419015,
+      -597.5376698221356,
+      -449.8263764738642,
+      -427.3949507616544,
+      -370.069940764383
+    ],
+    "bic": {
+      "rmse": 0.45088627408506454,
+      "coverage": 0.6585365853658537,
+      "interval_score": 30.21313747905747
+    },
+    "inner_error": [
+      3.2693028968519804,
+      3.415143504022019,
+      3.450797037669648,
+      3.4400204128183383,
+      3.2055578385591375,
+      3.1354719239068043,
+      3.1256556091579655,
+      3.493670907406378,
+      3.1838192949790147,
+      3.242899918158995
+    ],
+    "bic_winner": "CW(CP(WN, WN) + SE + SE, C + WN)",
+    "chosen": "CW(SE + SE, WN + SE)",
+    "changed": true,
+    "bic_conformal": {
+      "rmse": 0.45088627408506454,
+      "coverage": 0.7560975609756098,
+      "interval_score": 15.867302870201085,
+      "z_quantiles": [
+        -0.9317902533473948,
+        2.8036690016923664
+      ]
+    },
+    "inner": {
+      "rmse": 0.37615745256725236,
+      "coverage": 0.7804878048780488,
+      "interval_score": 21.38133240894712
+    },
+    "inner_conformal": {
+      "rmse": 0.37615745256725236,
+      "coverage": 0.6829268292682927,
+      "interval_score": 14.282071621157439,
+      "z_quantiles": [
+        -1.2411420839566267,
+        2.572610483533662
+      ]
+    }
+  },
+  {
+    "dataset": "03-mauna2003",
+    "structures": [
+      "WN + Lin x SE + Lin x Per x SE + SE + SE",
+      "Lin x SE + Lin x WN + Lin x Per x SE + SE + SE",
+      "WN + Lin x SE + Lin x SE + Per x SE + SE",
+      "WN + Lin x SE + Per x SE + SE + SE",
+      "WN + Per x SE + SE + SE + SE",
+      "WN + Per x SE + SE + SE",
+      "WN + Lin x WN + Lin x SE + Per x SE + SE",
+      "WN + Lin x SE + Per x SE + SE",
+      "WN + Per x SE + SE",
+      "WN + SE"
+    ],
+    "structure_bic": [
+      244.95938218390535,
+      250.24017016836956,
+      251.94931725634234,
+      252.3444757193048,
+      256.07247574648824,
+      291.7206884890792,
+      309.408422754463,
+      327.0560138044085,
+      470.2229397824369,
+      1691.4044312225406
+    ],
+    "bic": {
+      "rmse": 1.2785922177990774,
+      "coverage": 0.7454545454545455,
+      "interval_score": 5.599569416054806
+    },
+    "inner_error": [
+      1.381062617164065,
+      1.418065440972408,
+      1.3306229064054336,
+      1.426735304393251,
+      1.2218879103930202,
+      1.661786601343043,
+      1.7945833226614276,
+      0.9952124604067113,
+      6.519529300630919,
+      13.491990773707158
+    ],
+    "bic_winner": "WN + Lin x SE + Lin x Per x SE + SE + SE",
+    "chosen": "WN + Lin x SE + Per x SE + SE",
+    "changed": true,
+    "bic_conformal": {
+      "rmse": 1.2785922177990774,
+      "coverage": 1.0,
+      "interval_score": 5.298291538001499,
+      "z_quantiles": [
+        -4.686011849778976,
+        3.132580400154274
+      ]
+    },
+    "inner": {
+      "rmse": 2.5379845944380217,
+      "coverage": 0.6727272727272727,
+      "interval_score": 8.230347876218529
+    },
+    "inner_conformal": {
+      "rmse": 2.5379845944380217,
+      "coverage": 0.5818181818181818,
+      "interval_score": 10.168311832149561,
+      "z_quantiles": [
+        -1.406363504159997,
+        1.4193560992018337
+      ]
+    }
+  },
+  {
+    "dataset": "beveridge-wheat-price-index-1500",
+    "structures": [
+      "CW(C + Lin x SE, SE) + SE",
+      "CW(Lin x SE, SE) + SE",
+      "CW(Lin x SE, SE) + C + SE",
+      "CW(Lin x SE, SE) + WN + SE",
+      "CW(Lin x SE, SE) + WN + Lin x WN + SE",
+      "CW(WN + Lin x WN + Lin x SE, C) + SE",
+      "CW(Lin x WN + Lin x SE, C) + WN + SE",
+      "WN + Lin x SE + Lin x WN + SE",
+      "Lin x WN + SE",
+      "WN + SE"
+    ],
+    "structure_bic": [
+      2736.2600133640553,
+      2736.593044967115,
+      2741.607308206629,
+      2742.401187457092,
+      2754.546231339126,
+      2757.6094287752276,
+      2757.609428775319,
+      2769.8444066861325,
+      2924.577011789747,
+      3115.136457604314
+    ],
+    "bic": {
+      "rmse": 51.43522984208856,
+      "coverage": 0.8918918918918919,
+      "interval_score": 16.165080023782245
+    },
+    "inner_error": [
+      3.1508439513999655,
+      3.3298505120536315,
+      3.2532258980212028,
+      3.3298506794490237,
+      3.2483123816909507,
+      3.591204460090651,
+      3.5912034004376507,
+      3.4680867458003277,
+      5.162422566197987,
+      10.342895409937457
+    ],
+    "bic_winner": "CW(C + Lin x SE, SE) + SE",
+    "chosen": "CW(C + Lin x SE, SE) + SE",
+    "changed": false,
+    "bic_conformal": {
+      "rmse": 51.43522984208856,
+      "coverage": 0.8918918918918919,
+      "interval_score": 16.35388724991748,
+      "z_quantiles": [
+        -0.698123003542864,
+        2.8242849554201177
+      ]
+    },
+    "inner": {
+      "rmse": 51.43522984208856,
+      "coverage": 0.8918918918918919,
+      "interval_score": 16.165080023782245
+    },
+    "inner_conformal": {
+      "rmse": 51.43522984208856,
+      "coverage": 0.8918918918918919,
+      "interval_score": 16.35388724991748,
+      "z_quantiles": [
+        -0.698123003542864,
+        2.8242849554201177
+      ]
+    }
+  },
+  {
+    "dataset": "daily-minimum-temperatures-in-me",
+    "structures": [
+      "C + Per + SE",
+      "C + Per x SE + SE",
+      "WN + Per x SE + Per x SE + SE + SE",
+      "C + SE + SE",
+      "WN + SE + SE",
+      "WN + Per x SE + SE",
+      "C + WN + SE",
+      "WN + SE",
+      "C + WN"
+    ],
+    "structure_bic": [
+      4347.804577543208,
+      4354.605860577671,
+      4373.630726833894,
+      4394.393881571313,
+      4420.513262450977,
+      4473.335021447295,
+      4494.114831586771,
+      4527.685649462489,
+      5129.253562337057
+    ],
+    "bic": {
+      "rmse": 2.755205137756474,
+      "coverage": 0.9108910891089109,
+      "interval_score": 4.410063599172855
+    },
+    "inner_error": [
+      1.0887201193318021,
+      1.0887201217913052,
+      1.0886508487469262,
+      1.4047962341501066,
+      2.7150692161000674,
+      1.1411564213745418,
+      1.4052147082148512,
+      3.2441738278686856,
+      1.474337997972649
+    ],
+    "bic_winner": "C + Per + SE",
+    "chosen": "WN + Per x SE + Per x SE + SE + SE",
+    "changed": true,
+    "bic_conformal": {
+      "rmse": 2.755205137756474,
+      "coverage": 0.8613861386138614,
+      "interval_score": 4.456699594630727,
+      "z_quantiles": [
+        -1.4312314537993869,
+        1.79232601228079
+      ]
+    },
+    "inner": {
+      "rmse": 2.7584873429985066,
+      "coverage": 0.9108910891089109,
+      "interval_score": 4.395972074402279
+    },
+    "inner_conformal": {
+      "rmse": 2.7584873429985066,
+      "coverage": 0.8514851485148515,
+      "interval_score": 4.467827398403778,
+      "z_quantiles": [
+        -1.3846869838530012,
+        1.816828626109087
+      ]
+    }
+  },
+  {
+    "dataset": "internet-traffic-data-in-bits-fr-2",
+    "structures": [
+      "CW(Per x SE, C) + WN + Lin x SE + Per x SE + SE",
+      "CW(Lin x SE + Per x SE, C) + WN + Per x SE + SE",
+      "CW(WN + Per x SE + Per x SE + SE, WN + Per x SE + Per x SE + SE) + Lin x SE",
+      "CW(Per x SE + SE, C) + WN + Lin x SE + Per x SE",
+      "WN + Lin x SE + Per x SE + Per x SE + SE",
+      "WN + Lin x SE + Per x Per x SE + Per x SE + SE",
+      "CW(Per, Per x SE) + WN + Lin x SE + SE",
+      "CW(Lin x SE + Per x SE, C) + WN + SE",
+      "WN + Lin x SE + Per x SE + SE",
+      "WN + Lin x Per x SE + Lin x SE + SE"
+    ],
+    "structure_bic": [
+      17489.5034859845,
+      17491.457854899316,
+      17431.541610618813,
+      17534.54306487925,
+      17618.97898799671,
+      17449.405182690534,
+      17600.646740788052,
+      17662.924215483807,
+      17779.150069100706,
+      17749.683070533578
+    ],
+    "inner_error": [
+      1.9024782142565284,
+      2.488020123423629,
+      2.4374594139319536,
+      2.5444085923498743,
+      3.1828017675083924,
+      3.057983812727056,
+      2.4120016308164733,
+      3.3904435097633185,
+      3.403712408258629,
+      2.9643041372378285
+    ],
+    "bic_winner": "CW(WN + Per x SE + Per x SE + SE, WN + Per x SE + Per x SE + SE) + Lin x SE",
+    "chosen": "CW(Per x SE, C) + WN + Lin x SE + Per x SE + SE",
+    "changed": true,
+    "bic": {
+      "rmse": 9094.278159359159,
+      "coverage": 0.9120879120879121,
+      "interval_score": 7.692058243038104
+    },
+    "bic_conformal": {
+      "rmse": 9094.278159359159,
+      "coverage": 1.0,
+      "interval_score": 20.50717393156607,
+      "z_quantiles": [
+        -3.21672591287777,
+        8.687417335722966
+      ]
+    },
+    "inner": {
+      "rmse": 9074.588423006386,
+      "coverage": 0.8461538461538461,
+      "interval_score": 7.8850683352564985
+    },
+    "inner_conformal": {
+      "rmse": 9074.588423006386,
+      "coverage": 0.9560439560439561,
+      "interval_score": 8.53683544569402,
+      "z_quantiles": [
+        -3.8678071196119137,
+        1.8928689853660463
+      ]
+    }
+  },
+  {
+    "dataset": "monthly-average-daily-calls-to-d",
+    "structures": [
+      "CW(WN + Lin x SE + SE, WN + SE) + Per + SE",
+      "CW(WN + SE, Lin x WN + SE) + Per + SE",
+      "CW(SE + SE, WN + SE) + Per + SE",
+      "CW(WN + SE, WN + SE) + Per + SE",
+      "CW(WN + SE, CW(SE, SE) + WN) + Per",
+      "CW(WN + SE, WN + SE) + Per",
+      "CW(WN + SE, C + SE) + Per",
+      "CW(WN + SE + SE, WN + SE + SE)",
+      "CW(CP(SE, SE) + WN, WN + SE)",
+      "CW(WN + SE, WN + SE)"
+    ],
+    "structure_bic": [
+      1531.1230428546562,
+      1540.8399142100047,
+      1542.027781190402,
+      1543.8193556905608,
+      1567.0247991360095,
+      1579.4674483175156,
+      1589.718447823799,
+      1601.8060159364877,
+      1602.7991236421235,
+      1645.511064361502
+    ],
+    "inner_error": [
+      10.625597800276841,
+      9.638459792090805,
+      10.639681616515476,
+      9.604002705455988,
+      12.03402610314176,
+      12.929584692736418,
+      11.557280041667584,
+      18.74816512565972,
+      22.18082418738122,
+      12.586074156886
+    ],
+    "bic_winner": "CW(WN + Lin x SE + SE, WN + SE) + Per + SE",
+    "chosen": "CW(WN + SE, WN + SE) + Per + SE",
+    "changed": true,
+    "bic": {
+      "rmse": 36.50035545484428,
+      "coverage": 1.0,
+      "interval_score": 11.142201264743106
+    },
+    "bic_conformal": {
+      "rmse": 36.50035545484428,
+      "coverage": 1.0,
+      "interval_score": 42.96557776065599,
+      "z_quantiles": [
+        -10.810226694535627,
+        1.8763823043386498
+      ]
+    },
+    "inner": {
+      "rmse": 67.90103638512106,
+      "coverage": 1.0,
+      "interval_score": 12.35973017537763
+    },
+    "inner_conformal": {
+      "rmse": 67.90103638512106,
+      "coverage": 0.9444444444444444,
+      "interval_score": 24.65532864783369,
+      "z_quantiles": [
+        -5.154301023180817,
+        1.3576516156062304
+      ]
+    }
+  },
+  {
+    "dataset": "monthly-critical-radio-frequenci",
+    "structures": [
+      "CW(WN + Per + SE, C) + SE",
+      "CW(WN + Per x SE + SE, C) + C + SE",
+      "CW(WN + Per x SE + SE, C) + SE",
+      "CW(Per x SE + SE + SE, C) + WN",
+      "CW(Per x SE + SE, C) + WN + SE",
+      "CW(WN + Per x SE, C) + SE + SE",
+      "WN + Per x SE + SE + SE",
+      "WN + Lin x SE + Per x SE + SE",
+      "WN + Per x SE + SE",
+      "WN + SE + SE"
+    ],
+    "structure_bic": [
+      486.0870150010968,
+      488.9263181187848,
+      491.462293408837,
+      494.4685524005706,
+      496.1409816000556,
+      499.3562026425715,
+      507.84675321306486,
+      513.1993583410714,
+      577.1608194242242,
+      614.3283862477148
+    ],
+    "inner_error": [
+      1.3895308283178955,
+      1.5581451900700396,
+      1.3895229254376196,
+      1.7686922802468572,
+      1.95517678680078,
+      1.6754818620809708,
+      2.4792196551772943,
+      2.4510054453804524,
+      3.4847102169987827,
+      2.852524123974504
+    ],
+    "bic_winner": "CW(WN + Per + SE, C) + SE",
+    "chosen": "CW(WN + Per x SE + SE, C) + SE",
+    "changed": true,
+    "bic": {
+      "rmse": 1.0614298769892843,
+      "coverage": 1.0,
+      "interval_score": 6.684682451086573
+    },
+    "bic_conformal": {
+      "rmse": 1.0614298769892843,
+      "coverage": 0.75,
+      "interval_score": 7.425431310351322,
+      "z_quantiles": [
+        -1.4404539276062722,
+        0.838725182404262
+      ]
+    },
+    "inner": {
+      "rmse": 1.0614302719148734,
+      "coverage": 1.0,
+      "interval_score": 6.684686776958308
+    },
+    "inner_conformal": {
+      "rmse": 1.0614302719148734,
+      "coverage": 0.75,
+      "interval_score": 7.425411649577782,
+      "z_quantiles": [
+        -1.4404449315743684,
+        0.8387256271156447
+      ]
+    }
+  },
+  {
+    "dataset": "monthly-production-of-gas-in-aus",
+    "structures": [
+      "WN + Lin x Lin x WN + Lin x Per x SE + SE + SE",
+      "WN + Lin x Lin x SE + Lin x Lin x WN + Lin x Per x SE + Lin x WN + Per x SE + SE",
+      "Lin x Lin x WN + Lin x Per x SE + Lin x WN + SE + SE",
+      "WN + Lin x Lin x WN + Lin x WN + Lin x Per x SE + Lin x SE + Per x SE + SE",
+      "WN + Lin x WN + Lin x Lin x WN + Lin x SE + Per x SE + SE",
+      "CP(WN + Lin x WN + SE, WN + Lin x WN + SE) + Per x SE",
+      "Lin x Lin x WN + Lin x SE + Lin x WN + Lin x Per x SE",
+      "WN + Lin x WN + Per x SE + SE",
+      "WN + Lin x WN + Lin x WN + Per x SE + SE",
+      "WN + Lin x SE + Lin x WN + SE"
+    ],
+    "structure_bic": [
+      6615.995965045748,
+      6629.107870057277,
+      6626.738818901319,
+      6670.055065459388,
+      6686.926843855254,
+      6683.315040825079,
+      6685.677946116968,
+      6923.525312395558,
+      7299.740810620221,
+      7308.325518276023
+    ],
+    "inner_error": [
+      3.530094641785207,
+      3.7388637628891725,
+      3.4618538746618346,
+      3.5472166333555832,
+      3.6866026201264694,
+      7.499845015380629,
+      14.621497265481588,
+      9.300354683616641,
+      6.982920643977283,
+      5.875334915106955
+    ],
+    "bic_winner": "WN + Lin x Lin x WN + Lin x Per x SE + SE + SE",
+    "chosen": "Lin x Lin x WN + Lin x Per x SE + Lin x WN + SE + SE",
+    "changed": true,
+    "bic": {
+      "rmse": 5739.059232316514,
+      "coverage": 0.8125,
+      "interval_score": 14.680494544392989
+    },
+    "bic_conformal": {
+      "rmse": 5739.059232316514,
+      "coverage": 0.9791666666666666,
+      "interval_score": 19.366805966565263,
+      "z_quantiles": [
+        -0.9978610347666784,
+        4.942383775842788
+      ]
+    },
+    "inner": {
+      "rmse": 5776.192676760017,
+      "coverage": 0.75,
+      "interval_score": 15.452999027566156
+    },
+    "inner_conformal": {
+      "rmse": 5776.192676760017,
+      "coverage": 0.9791666666666666,
+      "interval_score": 19.034448223495747,
+      "z_quantiles": [
+        -1.0259441742166788,
+        5.184883378523149
+      ]
+    }
+  },
+  {
+    "dataset": "monthly-production-of-sulphuric-",
+    "structures": [
+      "CW(Lin x WN + SE, WN + SE) + WN + Lin x SE + Lin x Per x SE",
+      "CW(Lin x WN + SE, Lin x WN + SE) + Lin x Per x SE + SE",
+      "CW(Lin x WN + SE, Lin x WN + SE) + WN + Lin x Per x SE + Lin x SE",
+      "CW(WN + Lin x WN + SE, WN + Lin x WN + SE) + Lin x Per x SE + Lin x SE",
+      "CP(Lin x SE + Lin x WN, Lin x SE + Lin x WN) + WN + Lin x Per x SE + SE",
+      "WN + Lin x Per x SE + Lin x SE + Lin x WN + SE",
+      "WN + Lin x SE + Lin x WN + Lin x WN + Per x SE + SE",
+      "WN + Lin x SE + Lin x WN + Lin x Per + SE",
+      "WN + Lin x Per x SE + Lin x WN + Lin x WN + Lin x SE + SE",
+      "WN + Lin x SE + Lin x WN + SE"
+    ],
+    "structure_bic": [
+      3471.895315710911,
+      3470.896127727797,
+      3473.8356966184765,
+      3479.863507017826,
+      3481.1877644218603,
+      3517.052793332775,
+      3525.8439854260396,
+      3539.78218860118,
+      3551.7959982339307,
+      3619.763966743119
+    ],
+    "inner_error": [
+      1.9509843987297775,
+      1.9885172049745583,
+      1.903882763720558,
+      1.8899828822204352,
+      3.168289518738544,
+      1.7979673358317863,
+      2.295014610779841,
+      2.009488369848913,
+      1.9623188407813588,
+      2.3720375173796864
+    ],
+    "bic_winner": "CW(Lin x WN + SE, Lin x WN + SE) + Lin x Per x SE + SE",
+    "chosen": "WN + Lin x Per x SE + Lin x SE + Lin x WN + SE",
+    "changed": true,
+    "bic": {
+      "rmse": 49.314883390692245,
+      "coverage": 0.40425531914893614,
+      "interval_score": 16.392871490374066
+    },
+    "bic_conformal": {
+      "rmse": 49.314883390692245,
+      "coverage": 0.1702127659574468,
+      "interval_score": 28.028058839857415,
+      "z_quantiles": [
+        -1.238808242238629,
+        2.2141556151541892
+      ]
+    },
+    "inner": {
+      "rmse": 48.58155994367153,
+      "coverage": 0.7872340425531915,
+      "interval_score": 10.08671811807956
+    },
+    "inner_conformal": {
+      "rmse": 48.58155994367153,
+      "coverage": 0.0851063829787234,
+      "interval_score": 26.691961509018647,
+      "z_quantiles": [
+        -0.9235567348541837,
+        1.2327461433134805
+      ]
+    }
+  },
+  {
+    "dataset": "monthly-us-male-1619-years-unemp",
+    "structures": [
+      "Lin + WN + Per x SE + SE + SE",
+      "WN + Lin x SE + Per x SE + SE + SE",
+      "WN + Lin x SE + Per x SE + SE",
+      "WN + Per x SE + SE + SE",
+      "WN + Per x SE + Per x SE + SE",
+      "WN + Per x SE + SE",
+      "SE + SE",
+      "WN + SE"
+    ],
+    "structure_bic": [
+      3955.3078609844147,
+      3961.21322283256,
+      3991.66918800917,
+      4006.5918098239945,
+      4034.4993902321808,
+      4113.779771735711,
+      4490.316425576774,
+      4602.955982763264
+    ],
+    "inner_error": [
+      1.5266508728368127,
+      1.4840287718686833,
+      1.66093189910676,
+      1.5594429797935245,
+      1.7046030024105174,
+      5.43379257850446,
+      2.604834373204755,
+      2.943870485776639
+    ],
+    "bic_winner": "Lin + WN + Per x SE + SE + SE",
+    "chosen": "WN + Lin x SE + Per x SE + SE + SE",
+    "changed": true,
+    "bic": {
+      "rmse": 94.72761105684826,
+      "coverage": 0.926829268292683,
+      "interval_score": 4.256861622227477
+    },
+    "bic_conformal": {
+      "rmse": 94.72761105684826,
+      "coverage": 0.975609756097561,
+      "interval_score": 3.988388900298444,
+      "z_quantiles": [
+        -0.42958822286253023,
+        2.789534506593028
+      ]
+    },
+    "inner": {
+      "rmse": 94.72756695617569,
+      "coverage": 0.926829268292683,
+      "interval_score": 4.256860155222804
+    },
+    "inner_conformal": {
+      "rmse": 94.72756695617569,
+      "coverage": 1.0,
+      "interval_score": 4.126779536141492,
+      "z_quantiles": [
+        -0.650634209875882,
+        2.7192189950931116
+      ]
+    }
+  },
+  {
+    "dataset": "number-of-daily-births-in-quebec",
+    "structures": [
+      "WN + Per x SE + SE + SE",
+      "WN + Per x SE + SE",
+      "Lin x SE + Lin x WN + Per x SE",
+      "WN + Lin x SE + Per x SE",
+      "CP(Per x SE, Per x SE) + WN + SE",
+      "WN + Per x SE",
+      "WN + Per + SE",
+      "WN + SE + SE",
+      "WN + SE",
+      "Lin + WN"
+    ],
+    "structure_bic": [
+      8305.484557573805,
+      8336.323857726733,
+      8350.54285553479,
+      8447.554167842001,
+      8525.07774205782,
+      9054.67060860268,
+      8886.246136362937,
+      9114.36635818217,
+      9150.643287076096,
+      9165.562805622882
+    ],
+    "inner_error": [
+      0.7104575838622812,
+      0.6572347850914887,
+      0.6337608935643698,
+      0.8040638576626037,
+      0.731229646638334,
+      0.8817541224543081,
+      0.8403491765603831,
+      0.9750891936360305,
+      1.0035139635746895,
+      0.964290886388429
+    ],
+    "bic_winner": "WN + Per x SE + SE + SE",
+    "chosen": "Lin x SE + Lin x WN + Per x SE",
+    "changed": true,
+    "bic": {
+      "rmse": 40.52553500207895,
+      "coverage": 0.7570093457943925,
+      "interval_score": 4.4252527319274755
+    },
+    "bic_conformal": {
+      "rmse": 40.52553500207895,
+      "coverage": 0.8598130841121495,
+      "interval_score": 3.4106512003170986,
+      "z_quantiles": [
+        -1.6787312784691106,
+        2.2355797511106434
+      ]
+    },
+    "inner": {
+      "rmse": 26.303224018033905,
+      "coverage": 0.8598130841121495,
+      "interval_score": 2.3171008357071243
+    },
+    "inner_conformal": {
+      "rmse": 26.303224018033905,
+      "coverage": 0.7663551401869159,
+      "interval_score": 2.843263247598392,
+      "z_quantiles": [
+        -1.1258212063848003,
+        2.192016836086612
+      ]
+    }
+  },
+  {
+    "dataset": "real-daily-wages-in-pounds-engla",
+    "structures": [
+      "CW(CP(Lin x SE + SE, SE) + WN, C) + SE",
+      "CW(CP(SE, SE) + WN, C) + SE",
+      "CW(CP(WN + SE, WN + SE), C) + SE",
+      "CW(WN + Lin x SE + SE, C) + SE",
+      "CW(WN + SE, C) + SE",
+      "CP(SE, SE) + WN + SE",
+      "CP(WN + SE + SE, WN + SE + SE)",
+      "CP(WN + SE, WN + SE) + SE",
+      "WN + Lin x SE + Lin x SE + SE + SE",
+      "WN + SE + SE"
+    ],
+    "structure_bic": [
+      1076.8594572153493,
+      1093.0751268102977,
+      1091.7306083563049,
+      1108.8393063307706,
+      1132.2195051299018,
+      1153.8430053800796,
+      1160.573736090206,
+      1140.5685211374634,
+      1168.513015214715,
+      1210.7800111091046
+    ],
+    "inner_error": [
+      8.718533150777743,
+      4.306690859750316,
+      9.453058752789712,
+      8.361322629964208,
+      4.306689621599287,
+      4.87221135740926,
+      10.112209657179632,
+      7.8518984318481735,
+      10.427534635751009,
+      4.872210871768716
+    ],
+    "bic_winner": "CW(CP(Lin x SE + SE, SE) + WN, C) + SE",
+    "chosen": "CW(WN + SE, C) + SE",
+    "changed": true,
+    "bic": {
+      "rmse": 16.258103859171325,
+      "coverage": 0.04054054054054054,
+      "interval_score": 411.4394949251736
+    },
+    "bic_conformal": {
+      "rmse": 16.258103859171325,
+      "coverage": 0.6891891891891891,
+      "interval_score": 166.72920553909657,
+      "z_quantiles": [
+        -0.5447968420675113,
+        3.930014163594775
+      ]
+    },
+    "inner": {
+      "rmse": 19.260307359943823,
+      "coverage": 0.02702702702702703,
+      "interval_score": 572.6186306966524
+    },
+    "inner_conformal": {
+      "rmse": 19.260307359943823,
+      "coverage": 0.02702702702702703,
+      "interval_score": 488.7971495850362,
+      "z_quantiles": [
+        -1.1876589611621602,
+        2.4867874193612813
+      ]
+    }
+  }
+]
