@@ -50,6 +50,7 @@ METHODS = {
     "chronos_bolt_base": "Chronos-Bolt",
     "timestral_209m": "Timestral 209M",
     "kumo_lags": "KumoTabular",
+    "epicl_lags": "EpICL",
     "timesfm_2p5": "TimesFM 2.5",
     "auto_arima": "AutoARIMA",
     "nhits": "N-HiTS",
@@ -114,7 +115,8 @@ def benchmark_figures() -> None:
     """Draw the ranking of every method and the 2014 models against the port."""
     results = ROOT / "benchmark" / "results"
     summary = pd.read_parquet(results / "summary.parquet")
-    labels = [METHODS.get(m, m) for m in summary.method]
+    # A method missing from METHODS stops here instead of printing its code name.
+    labels = [METHODS[m] for m in summary.method]
     port, published = "#0088FF", "#FF8D28"
     highlighted = {
         METHODS["abcd_2014_port"]: port,
@@ -130,7 +132,7 @@ def benchmark_figures() -> None:
         [round(v, 2) for v in summary.median_low],
         [round(v, 2) for v in summary.median_high],
         colours=[highlighted.get(label, "#C7C7CC") for label in labels],
-        title="Twenty-six methods on the thirteen series of 2014",
+        title=f"{len(labels)} methods on the thirteen series of 2014",
         subtitle="Median standardised RMSE and its 95 % bootstrap interval. Blue: the port; orange: the published 2013 and 2014 models",
         axis_title="Median standardised RMSE, log scale (lower is better)",
         row_label_header="Method",

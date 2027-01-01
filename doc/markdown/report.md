@@ -49,7 +49,7 @@ The main results:
   up a surprise: the Hamiltonian moves of AutoGP.jl see only the gradient of
   the prior.
 - **The port, searched again, forecasts better than 2014.** On the thirteen
-  series, 26 methods are compared by median standardised error. The port,
+  series, 27 methods are compared by median standardised error. The port,
   searching five levels on each training part, comes second (1.51), behind
   the foundation model Chronos-2 (1.47) [@ansari2025chronos2] and ahead of
   every other foundation model. The published 2014 forecasts score 2.12. The
@@ -199,7 +199,8 @@ methods of 2026 on the same split:
   every structure it scored, weighted by BIC
 - pre-trained foundation models, used zero-shot [@ansari2024chronos;
   @ansari2025chronos2; @das2024timesfm; @google2025timesfm25;
-  @mistral2026timestral; @qu2026kumotabular].
+  @mistral2026timestral], or conditioned on lagged values of the series
+  [@qu2026kumotabular; @braun2026epicl].
 
 The score is the standardised root mean squared error (RMSE): each series'
 error divided by the best error on that series. A score of 1.00 means the
@@ -213,6 +214,7 @@ the best one.
 | **ABCD port, BIC mixture** | structure search (2026) | **1.51** | **1.85** | 0 |
 | Chronos-Bolt (base) | foundation | 1.53 | 1.70 | 1 |
 | Timestral 209M | foundation | 1.57 | 1.65 | 1 |
+| EpICL on lags | foundation | 1.61 | 1.94 | 0 |
 | KumoTabular on lags | foundation | 1.68 | 2.50 | 2 |
 | TimesFM 2.5 | foundation | 1.72 | 2.17 | 0 |
 | AutoARIMA | classical | 1.79 | 3.22 | 0 |
@@ -228,7 +230,7 @@ the best one.
 | **PySR** [@cranmer2023pysr] | symbolic regression | **2.87** | **2.76** | 0 |
 | gplearn [@stephens2015gplearn] | symbolic regression | 3.60 | 8.84 | 0 |
 
-The table is abridged from `benchmark/RESULTS.md`, which lists all 26
+The table is abridged from `benchmark/RESULTS.md`, which lists all 27
 methods.
 
 ![Every method's median standardised error, with its 95 % interval from a bootstrap over the thirteen series. Blue: the port; orange: the published 2013 and 2014 models. Larger boxes have narrower intervals.](../figures/bench_ranking.svg)
@@ -253,14 +255,14 @@ criterion"). The port's shorter search kept another structure.
 
 Third, thirteen series cannot separate the leaders. The bootstrap intervals
 of Chronos-2, the port, the other foundation models and the classical
-methods overlap: 17 methods of 26 cannot be told apart from the leader.
-Measured against the seasonal naive forecast, with Holm's correction over
-the comparisons, only the squared-exponential baseline is separated. The
+methods overlap: 18 methods of 27 are tied, the leader included. Measured
+against the seasonal naive forecast, with Holm's correction over the
+comparisons, only the squared-exponential baseline is separated. The
 foundation models may also have seen these public series, held-out tails
 included, during pretraining. Their rows are an upper bound. On thirteen
 series whose tails were published in 2026 (`benchmark/recent`), the port
-makes 1.28 times the seasonal naive error where the foundation models make
-0.84 to 0.89.
+makes 1.28 times the seasonal naive error. EpICL makes 1.14, the five other
+foundation models 0.84 to 0.89.
 
 Fourth, averaging over structures changes little here. The BIC mixture has
 the same median as the best model. It lowers the error by more than 1 % on
@@ -627,14 +629,18 @@ the same job from the data alone.
   evaluations. Neither is ported.
 - **Intervals.** The port's 90 % forecast intervals cover 72 % of the
   held-out tails. The mixture over structures does not widen them enough.
+- **Selection.** BIC explains the training part without ranking forecasts. Two
+  other scores were tried on the structures the searches kept: a Laplace
+  estimate of the evidence (`doc/research/laplace`), then the error on
+  forecasts of the training part (`doc/research/selection`). The held-out
+  tails are forecast no better by either.
 - **One input.** The search handles one time input. Multivariate grammars
   [@duvenaud2011additive] and structure shared across series
   [@hwang2016relational] are not ported.
 - **Formulas.** Without PySR, or when no short formula comes within 1 %,
   smooth components keep their covariance as their formula.
-- **Benchmark.** Thirteen series cannot rank the leading methods: 17 of
-  26 are tied with the first. TabPFN-TS [@hoo2025tabpfnts] did not run because of its
-  licence. AutoGP.jl, GPy-ABCD [@fletcher2021gpyabcd], AutoBNN
+- **Benchmark.** Thirteen series cannot rank the leading methods: 18 of
+  27 are tied. AutoGP.jl, GPy-ABCD [@fletcher2021gpyabcd], AutoBNN
   [@koster2024autobnn] and Moirai [@woo2024moirai] did not install on the
   benchmark machine.
 

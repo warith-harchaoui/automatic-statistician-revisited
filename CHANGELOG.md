@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- EpICL (Braun, Jordan, Bach and Holzmüller, December 2026) replaces TabPFN-TS
+  in the benchmark. Its weights download without an account, where those of
+  TabPFN-TS wait for a licence acceptance. EpICL makes 0.70 of the seasonal
+  naive error on the 2014 series, 1.14 on the recent ones. The ranking now has
+  27 methods.
+- Both `RESULTS.md` files count the held-out tails each band holds whole. A
+  90 % band aims at each step on its own: on the 2014 series, no method's
+  band holds more than 5 tails of 13. EpICL's band, widened by a factor read
+  off its joint draws, holds 12 there and 10 of 13 on the recent series.
+- `doc/research/laplace`: whether a Laplace estimate of the evidence chooses
+  other structures than BIC. It does on 6 series of 13, each time a larger
+  structure, whatever the width of the prior. The forecasts favour neither
+  score, so the search keeps BIC.
+- `doc/research/selection`: whether the structure that forecast the training
+  part best beats the BIC winner. The choice changes on 12 series of 13 and
+  the error rises by 8 % on average. Bands recalibrated on the same forecasts
+  cover more of the tails, at a worse interval score. The search keeps BIC and
+  its Gaussian band.
 - `doc/research/refit`: whether the fit schedule decides the winner.
   Refitting the structures kept by the depth-5 searches on all the data
   lowers BIC by 1.3 at most on the three series of 250 points or fewer, by

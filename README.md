@@ -212,35 +212,51 @@ adds the methods of 2026 family by family:
 - gradient boosting: LightGBM;
 - deep networks: N-HiTS, N-BEATS, PatchTST;
 - foundation models: Chronos-2, Chronos-Bolt, TimesFM 2.5, Timestral 1.0,
-  TabPFN-TS, NVIDIA KumoTabular;
+  NVIDIA KumoTabular, EpICL;
 - symbolic regression: Eureqa (the published 2014 forecasts), PySR, gplearn;
 - this repository's own ports.
 
 Methods with free hyperparameters are tuned by rolling-origin
 cross-validation on the training part only, with skrub and skore. The port,
-searching five levels, comes second of twenty-six by median standardised
+searching five levels, comes second of twenty-seven by median standardised
 RMSE, behind Chronos-2. The forecasts the 2014 system published come
-sixteenth. Eureqa misses one series 590 times worse than the best method.
-PySR, on the same split, stays bounded on that series (4.56). TabPFN-TS
-waits for a one-time licence acceptance, PatchTST for a run. The table is
-in [benchmark/RESULTS.md](benchmark/RESULTS.md).
+seventeenth. Eureqa misses one series 590 times worse than the best method.
+PySR, on the same split, stays bounded on that series (4.56). PatchTST
+waits for a run. The table is in
+[benchmark/RESULTS.md](benchmark/RESULTS.md).
 
-Thirteen series rank twenty-six methods only coarsely. A bootstrap over the
-series cannot tell 17 of them from the leader. Divided instead by the error
-of the seasonal naive forecast on each series, with Holm's correction over
-every comparison with the leader, only the squared-exponential baseline of
-2014 is separated from it. On that reading the port makes 0.65 of the
-seasonal naive error (geometric mean over the series), behind three
-foundation models. These may have seen the public series during
-pretraining, so their rows are an upper bound.
+Thirteen series rank twenty-seven methods only coarsely. A bootstrap over the series leaves 18 of
+them tied, the leader included. Another reading divides each error by that of the seasonal naive
+forecast on the same series. With Holm's correction over every comparison with the leader, only the
+squared-exponential baseline of 2014 is separated from it. On that reading the port makes 0.65 of the
+seasonal naive error (geometric mean over the series), behind three foundation models. These models
+may have seen the public series during pretraining, so their rows are an upper bound.
 
 The [recent benchmark](benchmark/recent/RESULTS.md) takes thirteen public
 monthly series whose tails were published in 2026, after the release of
 Chronos-Bolt, Chronos-2 and TimesFM 2.5. There the port makes 1.28 times
 the seasonal naive error and misses a few series badly: its mean
-standardised RMSE is 3.80 where its median is 1.58. The foundation models
-lead, at 0.84 to 0.89. The ranking on the 2014 series does not carry over
-to series the structure search has never met.
+standardised RMSE is 3.80 where its median is 1.58. The leaders are
+foundation models, five of them between 0.84 and 0.89. The ranking on the
+2014 series does not transfer to series the structure search has never
+met.
+
+[EpICL](https://arxiv.org/abs/2612.04473) (Braun, Jordan, Bach and
+Holzmüller, December 2026) builds on KumoTabular and returns a posterior, a
+probability law over the whole tail. Its point forecast makes 0.70 of the
+seasonal naive error on the 2014 series, 1.14 on the recent ones. The
+posterior also answers two questions that the table leaves out:
+
+- **How wide is a band that holds the whole tail?** A 90 % band aims at each
+  step on its own. EpICL's band holds the whole tail on 2 of the 13 series of
+  2014 and on 3 of the 13 recent ones. We widen it by one factor per series,
+  read off whole tails drawn from the posterior (median factor 2.2, against 1.7
+  on the recent series). The wider band holds 12 and 10 tails of 13, or 85 %
+  where 90 % was the aim.
+- **How much of the doubt would more data remove?** That part of the forecast
+  variance, called epistemic, is 47 % on the 2014 series and 55 % on the recent
+  ones (medians over the series). The share is relative to the rows EpICL reads
+  here, 1,500 at most.
 
 ## The Automatic Statistician family
 
@@ -434,6 +450,13 @@ before exposing them.
   up to 257 and changes the winner on 2 series of 13
   ([doc/research/refit](doc/research/refit/README.md)). A gap of a few BIC
   points there, or a weight built from it, is within that noise.
+- **No better score than BIC so far.** Two others were tried on the structures
+  the searches kept. An estimate of the evidence (the probability of the data,
+  averaged over the parameters) changes the choice on 6 series of 13
+  ([doc/research/laplace](doc/research/laplace/README.md)). The error on past
+  forecasts changes it on 12
+  ([doc/research/selection](doc/research/selection/README.md)). On these
+  thirteen series, the held-out tails are forecast no better by either score.
 - **Model checking is a screen.** A small p-value says the data disagree with
   a component's prior on one statistic. It does not say which model is right.
   A report bolds a p-value only after Holm's correction over every statistic

@@ -225,39 +225,56 @@ recalcule d'abord le tableau de l'article à partir des prévisions publiées en
 - arbres de décision boostés&nbsp;: LightGBM&nbsp;;
 - réseaux profonds&nbsp;: N-HiTS, N-BEATS, PatchTST&nbsp;;
 - modèles de fondation&nbsp;: Chronos-2, Chronos-Bolt, TimesFM 2.5, Timestral 1.0,
-  TabPFN-TS, NVIDIA KumoTabular&nbsp;;
+  NVIDIA KumoTabular, EpICL&nbsp;;
 - régression symbolique&nbsp;: Eureqa (les prévisions publiées en 2014), PySR,
   gplearn&nbsp;;
 - les portages de ce dépôt.
 
 Les méthodes à hyperparamètres libres sont réglées par validation croisée à
 origine glissante sur la seule partie d'apprentissage, avec skrub et skore.
-Le portage, qui cherche sur cinq niveaux, finit deuxième sur vingt-six par
+Le portage, qui cherche sur cinq niveaux, finit deuxième sur vingt-sept par
 la RMSE standardisée médiane, derrière Chronos-2. Les prévisions publiées par
-le système de 2014 finissent seizièmes. Eureqa se trompe 590 fois plus que
+le système de 2014 finissent dix-septièmes. Eureqa se trompe 590 fois plus que
 la meilleure méthode sur une série. PySR, sur la même découpe, reste borné
-sur cette série (4,56). TabPFN-TS attend une acceptation de licence unique,
-PatchTST une exécution. Le tableau se trouve dans
-[benchmark/RESULTS.md](benchmark/RESULTS.md).
+sur cette série (4,56). PatchTST attend une exécution. Le tableau se trouve
+dans [benchmark/RESULTS.md](benchmark/RESULTS.md).
 
-Treize séries ne classent vingt-six méthodes que grossièrement. Un bootstrap
-sur les séries ne sépare pas 17 d'entre elles de la première. Divisée plutôt
-par l'erreur de la prévision saisonnière naïve sur chaque série, avec la
-correction de Holm sur toutes les comparaisons avec la première, seule la
-référence exponentielle quadratique de 2014 s'en sépare. Dans cette lecture
-le portage fait 0,65 de l'erreur saisonnière naïve (moyenne géométrique sur
-les séries), derrière trois modèles de fondation. Ceux-ci ont pu voir ces
-séries publiques pendant leur entraînement&nbsp;: leurs lignes sont donc une
-borne haute.
+Treize séries ne classent vingt-sept méthodes que grossièrement. Un bootstrap
+sur les séries en laisse 18 à égalité, la première comprise. Une autre
+lecture divise chaque erreur par celle de la prévision saisonnière naïve sur
+la même série. Avec la correction de Holm sur toutes les comparaisons avec la
+première, seule la référence exponentielle quadratique de 2014 s'en sépare.
+Dans cette lecture le portage fait 0,65 de l'erreur saisonnière naïve
+(moyenne géométrique sur les séries), derrière trois modèles de fondation.
+Ces modèles ont pu voir les séries publiques pendant leur entraînement&nbsp;:
+leurs lignes sont donc une borne haute.
 
 Le [banc récent](benchmark/recent/RESULTS.md) prend treize séries mensuelles
 publiques dont la fin a été publiée en 2026, après la sortie de Chronos-Bolt,
 de Chronos-2 et de TimesFM 2.5. Le portage y fait 1,28 fois l'erreur
 saisonnière naïve et manque quelques séries de loin&nbsp;: sa RMSE
-standardisée moyenne vaut 3,80 quand sa médiane vaut 1,58. Les modèles de
-fondation mènent, de 0,84 à 0,89. Le classement obtenu sur les séries de 2014
-ne se transpose pas aux séries que la recherche de structure n'a jamais
-rencontrées.
+standardisée moyenne vaut 3,80 quand sa médiane vaut 1,58. Les premiers sont
+des modèles de fondation, cinq d'entre eux entre 0,84 et 0,89. Le classement
+obtenu sur les séries de 2014 ne se transpose pas aux séries que la recherche
+de structure n'a jamais rencontrées.
+
+[EpICL](https://arxiv.org/abs/2612.04473) (Braun, Jordan, Bach et Holzmüller,
+décembre 2026) part de KumoTabular et rend une loi a posteriori, c'est-à-dire
+une loi de probabilité sur toute la fin de la série. Sa prévision ponctuelle
+fait 0,70 de l'erreur saisonnière naïve sur les séries de 2014, 1,14 sur les
+récentes. La loi a posteriori répond aussi à deux questions absentes du
+tableau&nbsp;:
+
+- **Quelle largeur de bande contient la fin de série entière&nbsp;?** Une bande à
+  90&nbsp;% vise chaque pas séparément. Celle d'EpICL contient la fin entière sur 2
+  des 13 séries de 2014 et sur 3 des 13 récentes. Nous l'élargissons d'un facteur
+  par série, lu sur des fins de série tirées de la loi a posteriori (facteur médian
+  de 2,2, contre 1,7 sur les séries récentes). La bande élargie contient 12 et 10
+  fins de série sur 13, soit 85&nbsp;% pour 90&nbsp;% visés.
+- **Quelle part du doute disparaîtrait avec plus de données&nbsp;?** Cette part
+  de la variance, dite épistémique, vaut 47&nbsp;% sur les séries de 2014 et
+  55&nbsp;% sur les récentes (médianes sur les séries). Le calcul vaut pour les
+  lignes qu'EpICL lit ici, 1&nbsp;500 au plus.
 
 ## La famille de l'Automatic Statistician
 
@@ -471,6 +488,14 @@ placez-en une devant elles avant de les exposer.
   ([doc/research/refit](doc/research/refit/README.md)). Un écart de
   quelques points de BIC reste dans ce bruit, tout comme le poids qui en
   découle.
+- **Aucun score meilleur que BIC à ce jour.** Deux autres ont été essayés sur
+  les structures gardées par les recherches. Une estimation de la vraisemblance
+  marginale (la probabilité des données, moyennée sur les paramètres) change le
+  choix sur 6 séries de 13
+  ([doc/research/laplace](doc/research/laplace/README.md)). L'erreur sur les
+  prévisions passées le change sur 12
+  ([doc/research/selection](doc/research/selection/README.md)). Sur ces treize
+  séries, les deux prévoient la fin sans faire mieux que BIC.
 - **La vérification du modèle est un crible.** Une petite p-valeur dit que les
   données contredisent l'a priori d'une composante sur une statistique. Elle
   ne dit pas quel modèle a raison. Un rapport ne met une p-valeur en gras
