@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -114,8 +115,52 @@ def rmse_table(predictions: pd.DataFrame) -> pd.DataFrame:
         RMSE; NaN where a method produced no forecast.
     """
     squared = (predictions["actual"] - predictions["prediction"]) ** 2
-    grouped = squared.groupby([predictions["dataset"], predictions["method"]]).mean()
+    keys = [predictions["dataset"], predictions["method"]]
+    # A NaN step leaves the series unscored: pandas would skip it in the mean
+    # and score the method on its finite steps alone.
+    grouped = squared.groupby(keys).mean().where(~squared.isna().groupby(keys).any())
     return np.sqrt(grouped).unstack("method")
+
+
+def complete_forecasts(
+    frame: pd.DataFrame, actual: pd.DataFrame
+) -> tuple[pd.DataFrame, dict[str, str]]:
+    """Keep the series a method forecast in full, and say why each other one went.
+
+    A series is kept when the method gave a finite prediction for every one
+    of its held-out steps. Anything less is dropped whole: scored on the steps
+    it has, a partial forecast would be compared with complete ones.
+
+    Parameters
+    ----------
+    frame : pandas.DataFrame
+        One method's rows, columns ``dataset, step, prediction``.
+    actual : pandas.DataFrame
+        Columns ``dataset, step, actual``, one row per held-out step.
+
+    Returns
+    -------
+    kept : pandas.DataFrame
+        The rows of the series forecast in full.
+    problems : dict
+        Series name to the reason it was dropped.
+    """
+    problems: dict[str, str] = {}
+    for dataset, steps in actual.groupby("dataset")["step"]:
+        rows = frame[frame["dataset"] == dataset]
+        if rows.empty:
+            problems[dataset] = "not run"
+            continue
+        finite = rows[np.isfinite(rows["prediction"].to_numpy(float))]
+        have = set(finite["step"]) & set(steps)
+        if len(have) < len(set(steps)):
+            problems[dataset] = (
+                f"finite forecast on {len(have)} of {steps.nunique()} steps"
+            )
+    kept = frame[
+        ~frame["dataset"].isin(problems) & frame["dataset"].isin(actual["dataset"])
+    ]
+    return kept, problems
 
 
 def mase_tables(predictions: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -290,6 +335,41 @@ def convert_legacy_csv() -> list[str]:
     return converted
 
 
+def failure_lines(name: str, failures: dict[str, str]) -> list[str]:
+    """One Markdown bullet per distinct reason a method failed, with its series.
+
+    A reason keeps its first line only, and its absolute paths lose their
+    folders: the table is published, the machine it ran on is not.
+
+    Parameters
+    ----------
+    name : str
+        The method.
+    failures : dict
+        Series name to the reason it failed.
+
+    Returns
+    -------
+    list of str
+        The bullets, most frequent reason first.
+    """
+    by_reason: dict[str, list[str]] = {}
+    for dataset, reason in failures.items():
+        first = (reason.strip().splitlines() or [""])[0]
+        by_reason.setdefault(re.sub(r"(?:/[^\s/(),]+)+/", "", first), []).append(
+            dataset
+        )
+    lines = []
+    for reason, datasets in sorted(by_reason.items(), key=lambda kv: -len(kv[1])):
+        where = (
+            f"{len(datasets)} series"
+            if len(datasets) > 3
+            else ", ".join(sorted(datasets))
+        )
+        lines.append(f"- {name} on {where}: {reason}")
+    return lines
+
+
 def methods_2026() -> tuple[pd.DataFrame, dict[str, str], dict[str, dict]]:
     """Read every 2026 result file and attach the held-out values.
 
@@ -313,11 +393,18 @@ def methods_2026() -> tuple[pd.DataFrame, dict[str, str], dict[str, dict]]:
             continue
         frame = pd.read_parquet(table)
         if frame.empty:
-            continue
-        frame["method"] = path.stem
+            # Nothing forecast: every series is reported as not run.
+            frame = pd.DataFrame(columns=["dataset", "step", "prediction"])
+        frame, problems = complete_forecasts(frame, actual)
+        frame = frame.assign(method=path.stem)
         frames.append(frame.merge(actual, on=["dataset", "step"]))
         families[path.stem] = record["family"]
-        meta[path.stem] = record
+        # What the run recorded comes first; a series it never reached, or
+        # forecast in part, is added with the reason it cannot be scored.
+        meta[path.stem] = {
+            **record,
+            "failures": {**problems, **record.get("failures", {})},
+        }
     return pd.concat(frames, ignore_index=True), families, meta
 
 
@@ -406,7 +493,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     summary.rename_axis("method").reset_index().to_parquet(
         RESULTS / "summary.parquet", index=False
     )
-    incomplete = sorted(set(rmse.columns) - set(complete))
+    # A method none of whose series could be scored has no column at all.
+    incomplete = sorted(
+        (set(rmse.columns) - set(complete)) | (set(meta) - set(rmse.columns))
+    )
     lines = [
         "# Extrapolation benchmark results",
         "",
@@ -475,8 +565,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             + ".",
         ]
         for name in incomplete:
-            for dataset, reason in meta.get(name, {}).get("failures", {}).items():
-                lines.append(f"- {name} on {dataset}: {reason}")
+            lines += failure_lines(name, meta.get(name, {}).get("failures", {}))
     (HERE / "RESULTS.md").write_text("\n".join(lines) + "\n")
     LOGGER.info("\n%s", summary.round(3).to_string())
     return 0

@@ -8,6 +8,7 @@ Warith Harchaoui <warithmetics@deraison.ai>
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -216,3 +217,117 @@ def test_a_refused_download_stops_the_build(source, monkeypatch):
     with pytest.raises(make_data.Refused, match="503"):
         make_data.fetch(url, record)
     assert record == []
+
+
+def _steps(dataset: str, method: str, predictions: list[float]) -> pd.DataFrame:
+    """A forecast frame scored against actual values ``1, 2, ...``.
+
+    Parameters
+    ----------
+    dataset, method : str
+        Keys of every row.
+    predictions : list of float
+        One prediction per step.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns ``dataset, method, step, actual, prediction``.
+    """
+    n = len(predictions)
+    return pd.DataFrame(
+        {
+            "dataset": [dataset] * n,
+            "method": [method] * n,
+            "step": range(n),
+            "actual": np.arange(1.0, n + 1),
+            "prediction": predictions,
+        }
+    )
+
+
+def test_a_nan_step_makes_the_series_unscored_not_perfect():
+    """A forecast that gives up halfway does not score on its finite steps.
+
+    Pandas skips NaN in a mean, so ``[1, 2, nan, nan]`` against ``1..4``
+    used to score an RMSE of 0, the best possible, and divide every other
+    method by it.
+    """
+    table = score.rmse_table(_steps("a", "m", [1.0, 2.0, np.nan, np.nan]))
+    assert np.isnan(table.loc["a", "m"])
+
+
+def test_a_partial_or_non_finite_forecast_is_dropped_with_its_reason():
+    """Every series needs every held-out step, each one finite."""
+    actual = pd.DataFrame(
+        {
+            "dataset": ["a"] * 3 + ["b"] * 3 + ["c"] * 2,
+            "step": [0, 1, 2, 0, 1, 2, 0, 1],
+            "actual": [1.0, 2.0, 3.0, 1.0, 2.0, 3.0, 1.0, 2.0],
+        }
+    )
+    frame = pd.DataFrame(
+        {
+            "dataset": ["a"] * 3 + ["b"] * 2,
+            "step": [0, 1, 2, 0, 1],
+            "prediction": [1.0, 2.0, 3.0, 1.0, np.inf],
+        }
+    )
+    kept, problems = score.complete_forecasts(frame, actual)
+    assert sorted(kept["dataset"].unique()) == ["a"]
+    assert set(problems) == {"b", "c"}
+    assert "1 of 3 steps" in problems["b"]
+    assert "not run" in problems["c"]
+
+
+def _run_2026():
+    """Import ``benchmark/run_2026.py`` without running it.
+
+    Returns
+    -------
+    module
+        The script.
+    """
+    return _script("run_2026", ROOT / "benchmark" / "run_2026.py")
+
+
+def _series(bench, name: str):
+    """A three-point series with a two-point horizon.
+
+    Parameters
+    ----------
+    bench : module
+        ``run_2026``.
+    name : str
+        Its name.
+
+    Returns
+    -------
+    Series
+        The series.
+    """
+    x = np.arange(3.0)
+    return bench.Series(name, x, x, x[:2] + 3, x[:2], season=1)
+
+
+def test_a_short_forecast_keeps_no_rows_and_is_a_failure(tmp_path, monkeypatch):
+    """A method returning fewer points than the horizon leaves no partial rows."""
+    bench = _run_2026()
+    monkeypatch.setattr(bench, "RESULTS", tmp_path)
+    method = bench.Method("test", lambda s: (np.ones(1), None, None))
+    bench.run_method("short", method, [_series(bench, "a")])
+    assert pd.read_parquet(tmp_path / "short.parquet").empty
+    record = json.loads((tmp_path / "short.json").read_text())
+    assert "1 of 2" in record["failures"]["a"]
+
+
+def test_a_run_on_some_series_keeps_the_others(tmp_path, monkeypatch):
+    """``--series b`` replaces b's rows and keeps a's, with a's failures."""
+    bench = _run_2026()
+    monkeypatch.setattr(bench, "RESULTS", tmp_path)
+    good = bench.Method("test", lambda s: (np.zeros(2), None, None))
+    bench.run_method("m", good, [_series(bench, "a"), _series(bench, "b")])
+    bench.run_method("m", good, [_series(bench, "b")])
+    table = pd.read_parquet(tmp_path / "m.parquet")
+    assert sorted(table["dataset"].unique()) == ["a", "b"]
+    assert len(table) == 4

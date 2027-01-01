@@ -34,13 +34,18 @@ HERE = Path(__file__).resolve().parent
 BENCH = HERE.parent
 sys.path.insert(0, str(BENCH))
 
-from score import resolution, rmse_table  # noqa: E402
+from score import (  # noqa: E402
+    complete_forecasts,
+    failure_lines,
+    resolution,
+    rmse_table,
+)
 
 RESULTS = BENCH / "results-recent"
 DATA = BENCH / "data" / "recent.parquet"
 
 
-def predictions() -> tuple[pd.DataFrame, dict[str, str]]:
+def predictions() -> tuple[pd.DataFrame, dict[str, str], dict[str, dict[str, str]]]:
     """Read every method's forecasts beside the held-out values.
 
     Returns
@@ -49,23 +54,29 @@ def predictions() -> tuple[pd.DataFrame, dict[str, str]]:
         Columns ``dataset, method, step, actual, prediction, lower, upper``.
     families : dict
         Method to family.
+    failures : dict
+        Method to the series it cannot be scored on, with the reason.
     """
     table = pd.read_parquet(DATA)
     actual = table[table["split"] == "test"][["dataset", "step", "y"]].rename(
         columns={"y": "actual"}
     )
-    frames, families = [], {}
+    frames, families, failures = [], {}, {}
     for path in sorted(RESULTS.glob("*.json")):
         table_path = path.with_suffix(".parquet")
         if not table_path.exists():
             continue
         frame = pd.read_parquet(table_path)
         if frame.empty:
-            continue
-        frame["method"] = path.stem
-        frames.append(frame.merge(actual, on=["dataset", "step"]))
-        families[path.stem] = json.loads(path.read_text())["family"]
-    return pd.concat(frames, ignore_index=True), families
+            frame = pd.DataFrame(columns=["dataset", "step", "prediction"])
+        frame, problems = complete_forecasts(frame, actual)
+        record = json.loads(path.read_text())
+        frames.append(
+            frame.assign(method=path.stem).merge(actual, on=["dataset", "step"])
+        )
+        families[path.stem] = record["family"]
+        failures[path.stem] = {**problems, **record.get("failures", {})}
+    return pd.concat(frames, ignore_index=True), families, failures
 
 
 def main() -> int:
@@ -76,7 +87,7 @@ def main() -> int:
     int
         0.
     """
-    pred, families = predictions()
+    pred, families, failures = predictions()
     rmse = rmse_table(pred)
     complete = rmse.columns[rmse.notna().all()]
     standardised = rmse[complete].div(rmse[complete].min(axis=1), axis=0)
@@ -145,9 +156,13 @@ def main() -> int:
             f"{r.p_best:.2f} | {'yes' if r.tied else ''} | {r.mean:.2f} | {r.won} | "
             f"{cov} | {r.mase:.2f} |"
         )
-    missing = sorted(set(rmse.columns) - set(complete))
+    missing = sorted(
+        (set(rmse.columns) - set(complete)) | (set(families) - set(rmse.columns))
+    )
     if missing:
         lines += ["", "Not ranked, some series missing: " + ", ".join(missing) + "."]
+        for name in missing:
+            lines += failure_lines(name, failures.get(name, {}))
     (HERE / "RESULTS.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     return 0

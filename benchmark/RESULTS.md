@@ -64,3 +64,7 @@ here can rule that out, so their rows are an upper bound on what they
 would score on unseen series. Every method receives the whole
 training part as its history (129 to 909 points), within the context
 limit of each foundation model (TimesFM 2.5 is set to 1,024).
+
+Left out because they failed on at least one series: abcd_2014_port_spectral, operon.
+- abcd_2014_port_spectral on 8 series: not run
+- operon on 13 series: ImportError: dlopen(pyoperon.cpython-313-darwin.so, 0x0002): Library not loaded: @rpath/libxxhash.0.dylib

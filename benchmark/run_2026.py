@@ -948,22 +948,52 @@ def run_method(name: str, method: Method, series: list[Series]) -> None:
                 if upper is None
                 else np.asarray(upper, float).ravel()[: s.horizon]
             )
-            for step in range(s.horizon):
-                rows.append(
-                    {
-                        "dataset": s.name,
-                        "step": step,
-                        "prediction": mean[step],
-                        "lower": lo[step],
-                        "upper": hi[step],
-                    }
+            # Checked before a single row is kept: a forecast that stops short
+            # or turns non-finite would otherwise be scored on what it has.
+            if len(mean) < s.horizon or len(lo) < s.horizon or len(hi) < s.horizon:
+                raise ValueError(
+                    f"forecast has {min(len(mean), len(lo), len(hi))} of "
+                    f"{s.horizon} steps"
                 )
+            if not np.isfinite(mean).all():
+                raise ValueError(
+                    f"forecast is finite on {int(np.isfinite(mean).sum())} of "
+                    f"{s.horizon} steps"
+                )
+            rows.extend(
+                {
+                    "dataset": s.name,
+                    "step": step,
+                    "prediction": mean[step],
+                    "lower": lo[step],
+                    "upper": hi[step],
+                }
+                for step in range(s.horizon)
+            )
             LOGGER.info("%s %s: %.1f s", name, s.name, time.perf_counter() - tic)
         except Exception as error:
             failures[s.name] = f"{type(error).__name__}: {error}"[:300]
             LOGGER.warning("%s %s failed: %s", name, s.name, failures[s.name])
     RESULTS.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).to_parquet(RESULTS / f"{name}.parquet", index=False)
+    table = pd.DataFrame(
+        rows, columns=["dataset", "step", "prediction", "lower", "upper"]
+    )
+    # A run on some series (--series) replaces those series only: the rows
+    # and failures of the others, from an earlier run, are kept.
+    ran = {s.name for s in series}
+    previous = RESULTS / f"{name}.json"
+    if previous.exists() and (RESULTS / f"{name}.parquet").exists():
+        old = pd.read_parquet(RESULTS / f"{name}.parquet")
+        if not old.empty:
+            table = pd.concat(
+                [old[~old["dataset"].isin(ran)], table], ignore_index=True
+            )
+        old_failures = json.loads(previous.read_text()).get("failures", {})
+        failures = {
+            **{k: v for k, v in old_failures.items() if k not in ran},
+            **failures,
+        }
+    table.to_parquet(RESULTS / f"{name}.parquet", index=False)
     meta = {
         "family": method.family,
         "seconds": time.perf_counter() - started,
