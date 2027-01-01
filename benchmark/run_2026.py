@@ -961,6 +961,33 @@ def registry(n_jobs: int, max_depth: int) -> dict[str, Method]:
     return methods
 
 
+def _check_forecast(
+    mean: np.ndarray, lo: np.ndarray, hi: np.ndarray, horizon: int
+) -> None:
+    """Refuse a forecast that stops short or turns non-finite, before any row is kept.
+
+    Parameters
+    ----------
+    mean, lo, hi : numpy.ndarray
+        Point forecast and bounds, already cut to the horizon.
+    horizon : int
+        Held-out steps.
+
+    Raises
+    ------
+    ValueError
+        With how many steps the forecast has, or how many are finite.
+    """
+    if min(len(mean), len(lo), len(hi)) < horizon:
+        raise ValueError(
+            f"forecast has {min(len(mean), len(lo), len(hi))} of {horizon} steps"
+        )
+    if not np.isfinite(mean).all():
+        raise ValueError(
+            f"forecast is finite on {int(np.isfinite(mean).sum())} of {horizon} steps"
+        )
+
+
 def run_method(name: str, method: Method, series: list[Series]) -> None:
     """Run one method on every series and write its predictions.
 
@@ -994,18 +1021,7 @@ def run_method(name: str, method: Method, series: list[Series]) -> None:
                 if upper is None
                 else np.asarray(upper, float).ravel()[: s.horizon]
             )
-            # Checked before a single row is kept: a forecast that stops short
-            # or turns non-finite would otherwise be scored on what it has.
-            if len(mean) < s.horizon or len(lo) < s.horizon or len(hi) < s.horizon:
-                raise ValueError(
-                    f"forecast has {min(len(mean), len(lo), len(hi))} of "
-                    f"{s.horizon} steps"
-                )
-            if not np.isfinite(mean).all():
-                raise ValueError(
-                    f"forecast is finite on {int(np.isfinite(mean).sum())} of "
-                    f"{s.horizon} steps"
-                )
+            _check_forecast(mean, lo, hi, s.horizon)
             rows.extend(
                 {
                     "dataset": s.name,

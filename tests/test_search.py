@@ -203,21 +203,31 @@ def test_an_optimiser_that_raises_is_recorded_on_the_model(monkeypatch):
 
     The error used to be suppressed without a trace: a model scored at its
     starting parameters looked like one that had converged.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Makes the optimiser raise.
     """
     import torch
 
     from autostat import kernels as ff
     from autostat.model import GPModel, fit
 
-    def broken(self, closure):
+    def broken(_optimiser, _closure):
         """Fail as a collapsing line search does.
 
         Parameters
         ----------
-        self : torch.optim.LBFGS
-            The optimiser.
-        closure : callable
+        _optimiser : torch.optim.LBFGS
+            The optimiser, unused.
+        _closure : callable
             Unused.
+
+        Raises
+        ------
+        RuntimeError
+            Always.
         """
         raise RuntimeError("line search collapsed")
 
@@ -229,7 +239,13 @@ def test_an_optimiser_that_raises_is_recorded_on_the_model(monkeypatch):
 
 
 def test_the_search_says_what_each_level_rests_on(tmp_path):
-    """Counts per level and the reason it stopped survive a save and a load."""
+    """Counts per level and the reason it stopped survive a save and a load.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Where the search is saved.
+    """
     x = np.linspace(0, 1, 30)
     y = np.sin(6 * x) + 0.1 * np.random.default_rng(0).standard_normal(30)
     exp = Experiment.abcd_2014(max_depth=2, n_jobs=1, n_rand=2, iters=10)

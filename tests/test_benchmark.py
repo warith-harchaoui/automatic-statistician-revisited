@@ -311,7 +311,15 @@ def _series(bench, name: str):
 
 
 def test_a_short_forecast_keeps_no_rows_and_is_a_failure(tmp_path, monkeypatch):
-    """A method returning fewer points than the horizon leaves no partial rows."""
+    """A method returning fewer points than the horizon leaves no partial rows.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Stands in for the results folder.
+    monkeypatch : pytest.MonkeyPatch
+        Points the script at it.
+    """
     bench = _run_2026()
     monkeypatch.setattr(bench, "RESULTS", tmp_path)
     method = bench.Method("test", lambda s: (np.ones(1), None, None))
@@ -322,7 +330,15 @@ def test_a_short_forecast_keeps_no_rows_and_is_a_failure(tmp_path, monkeypatch):
 
 
 def test_a_run_on_some_series_keeps_the_others(tmp_path, monkeypatch):
-    """``--series b`` replaces b's rows and keeps a's, with a's failures."""
+    """``--series b`` replaces b's rows and keeps a's, with a's failures.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Stands in for the results folder.
+    monkeypatch : pytest.MonkeyPatch
+        Points the script at it.
+    """
     bench = _run_2026()
     monkeypatch.setattr(bench, "RESULTS", tmp_path)
     good = bench.Method("test", lambda s: (np.zeros(2), None, None))
@@ -334,7 +350,15 @@ def test_a_run_on_some_series_keeps_the_others(tmp_path, monkeypatch):
 
 
 def test_a_kept_search_is_reused_only_for_the_same_inputs(tmp_path, monkeypatch):
-    """Changed data trigger a new search; the same data read the kept one."""
+    """Changed data trigger a new search; the same data read the kept one.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Stands in for the results folder.
+    monkeypatch : pytest.MonkeyPatch
+        Points the script at it and counts the searches.
+    """
     import autostat
 
     bench = _run_2026()

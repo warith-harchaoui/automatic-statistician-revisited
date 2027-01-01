@@ -103,6 +103,11 @@ def inner_factor(model, s) -> float:
     float
         The 90 % quantile of ``|z|`` on the last 10 % of the training part,
         forecast from the first 90 %, over 1.645; at least 1.
+
+    Raises
+    ------
+    ValueError
+        When the factor is not finite, as after a failed forecast.
     """
     cut = round(0.9 * len(s.y_train))
     x_in, y_in = s.x_train[:cut], s.y_train[:cut]

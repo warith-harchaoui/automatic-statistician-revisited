@@ -92,6 +92,11 @@ def one(seed: int, settings: dict[str, Any]) -> dict[str, Any]:
     -------
     dict
         The truth, the finding and their comparison.
+
+    Raises
+    ------
+    RuntimeError
+        When twenty draws give no signal that varies.
     """
     rng = np.random.default_rng(seed)
     steps = int(rng.integers(1, 3))
