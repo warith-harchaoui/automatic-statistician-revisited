@@ -17,8 +17,8 @@ What this script does
     score the three forecasts.
 
 Usage
-    ``python doc/research/level/run.py 2014`` (or ``recent``, or ``earlier``)
-    writes ``results-<suite>.json`` here.
+    ``python doc/research/level/run.py 2014`` (or ``recent``) writes
+    ``results-<suite>.json`` here, in one to three hours.
 
 Author
 ------
@@ -46,12 +46,8 @@ sys.path.insert(0, str(ROOT / "benchmark"))
 
 import run_2026  # noqa: E402
 
-#: The window of ``make_data.py`` beside the two suites of the benchmark.
-run_2026.SUITES["earlier"] = (
-    "../../doc/research/level/earlier.parquet",
-    "results-earlier",
-)
-JOBS = 2
+#: One process: the machine is shared.
+JOBS = 1
 #: Half-width of a 90 % Gaussian band, in standard deviations.
 Z90 = 1.645
 

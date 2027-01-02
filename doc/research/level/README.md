@@ -86,3 +86,52 @@ averaged over the series by a geometric mean.
 The 2014 settings stay the defaults whatever the outcome. If the stage
 passes, it becomes an option of `Experiment`. If it fails, the result is
 reported here.
+
+## Result: the stage fails its first criterion
+
+Measured on 2 January 2027, after the protocol was committed
+([results-2014.json](results-2014.json),
+[results-recent.json](results-recent.json)).
+
+| suite | constant offered | accepted by BIC | error, stage / control |
+|---|---|---|---|
+| 2014 | 12 of 13 | 1 (radio) | 1.006 |
+| recent, shown only | 9 of 13 | 1 (retail-sales) | 0.977 |
+
+- **The mean is above 1.00 on the 2014 series.** BIC takes the constant on
+  the radio series, where the error grows by 8.8 %. The earlier window was
+  therefore not run and the search keeps its settings.
+- **BIC sees no use for a constant.** On nine of the ten 2014 series where a
+  fit ended inside the search's bounds, BIC rises by 4.9 to 7.6 points, about
+  the price of one parameter on these lengths. A series shows its level once
+  and the smooth curve already explains it.
+- **Employment is not repaired.** BIC refuses the constant there. Imposed, the
+  constant leaves the error 3.6 % above that of the control.
+
+## Why employment resists, looked at afterwards
+
+[explore.py](explore.py) was written after these results were read. Its
+numbers explain them without testing anything ([explore.json](explore.json)).
+The search draws a constant at random over several orders of magnitude. On
+employment and retail sales the optimiser then barely moves the smooth curves,
+which stay wide enough to reach zero. To avoid this, the script starts the
+constant at the mean of the series and brings each smooth curve down to the
+spread of the data. A second fit takes the same start without the constant,
+for comparison.
+
+| series | BIC, kept | BIC, same start without `C` | BIC, with `C` | error / seasonal naive, kept | with `C` |
+|---|---|---|---|---|---|
+| nonfarm-payrolls | 3913.3 | 3913.3 | 3849.0 | 16.75 | 10.12 |
+| retail-sales | 5359.9 | 5366.8 | 5342.3 | 1.48 | 1.16 |
+
+- **The random start hid the constant on these two series.** With a better
+  start BIC prefers it by 64 and 18 points. On the seven other recent series
+  without a constant, BIC still refuses it.
+- **A constant moves the fall without stopping it.** The employment forecast
+  now returns to the constant, 145 million jobs, close to the mean of the
+  twenty years. In the tenth month the forecast is 151 million, when the true
+  series reaches 160. The error stays ten times that of seasonal naive.
+
+For a growing series, the level belongs to its last regime. A trend that
+outlives the break is another way to hold it. Either idea is a new hypothesis,
+with its own protocol and series that neither benchmark has shown.

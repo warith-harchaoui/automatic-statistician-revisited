@@ -253,16 +253,18 @@ against 1.00). On call centre the evidence for the 2014 structure was
 already weak, a BIC gap of 1.9 to its best rival (see "The stopping
 criterion"). The port's shorter search kept another structure.
 
-Third, thirteen series cannot separate the leaders. The bootstrap intervals
-of Chronos-2, the port, the other foundation models and the classical
-methods overlap: 18 methods of 27 are tied, the leader included. Measured
-against the seasonal naive forecast, with Holm's correction over the
-comparisons, only the squared-exponential baseline is separated. The
-foundation models may also have seen these public series, held-out tails
-included, during pretraining. Their rows are an upper bound. On thirteen
-series whose tails were published in 2026 (`benchmark/recent`), the port
-makes 1.28 times the seasonal naive error. EpICL makes 1.14, the five other
-foundation models 0.84 to 0.89.
+Third, thirteen series cannot separate the leaders. The bootstrap intervals of
+Chronos-2, the port, the other foundation models and the classical methods
+overlap: 18 methods of 27 are tied, the leader included. Measured against the
+seasonal naive forecast, with Holm's correction over the comparisons, only the
+squared-exponential baseline is separated. The foundation models may also have
+seen these public series, held-out tails included, during pretraining. Their
+rows are an upper bound. On thirteen series whose tails were published in 2026
+(`benchmark/recent`), the port makes 1.28 times the seasonal naive error. EpICL
+makes 1.14, the five other foundation models 0.84 to 0.89. In the port's four
+worst forecasts there, a smooth curve alone sets the level. With a zero mean,
+such a curve returns to zero. A constant offered after the search does not
+correct this (`doc/research/level`).
 
 Fourth, averaging over structures changes little here. The BIC mixture has
 the same median as the best model. It lowers the error by more than 1 % on

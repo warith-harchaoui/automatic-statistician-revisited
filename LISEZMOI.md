@@ -250,13 +250,15 @@ Ces modèles ont pu voir les séries publiques pendant leur entraînement&nbsp;:
 leurs lignes sont donc une borne haute.
 
 Le [banc récent](benchmark/recent/RESULTS.md) prend treize séries mensuelles
-publiques dont la fin a été publiée en 2026, après la sortie de Chronos-Bolt,
-de Chronos-2 et de TimesFM 2.5. Le portage y fait 1,28 fois l'erreur
-saisonnière naïve et manque quelques séries de loin&nbsp;: sa RMSE
-standardisée moyenne vaut 3,80 quand sa médiane vaut 1,58. Les premiers sont
-des modèles de fondation, cinq d'entre eux entre 0,84 et 0,89. Le classement
-obtenu sur les séries de 2014 ne se transpose pas aux séries que la recherche
-de structure n'a jamais rencontrées.
+publiques dont la fin a été publiée en 2026, après la sortie de Chronos-Bolt, de
+Chronos-2 et de TimesFM 2.5. Le portage y fait 1,28 fois l'erreur saisonnière
+naïve et manque quelques séries de loin&nbsp;: sa RMSE standardisée moyenne vaut
+3,80 quand sa médiane vaut 1,58. En tête viennent des modèles de fondation, cinq
+d'entre eux entre 0,84 et 0,89. Sur des séries que la recherche de structure n'a
+jamais rencontrées, le classement de 2014 ne tient pas. Les quatre pires
+prévisions du portage ont la même [cause](doc/research/level/README.md). Une
+courbe lisse y fixe seule le niveau, puis revient vers zéro. Nous avons proposé
+une constante après la recherche, sans succès.
 
 [EpICL](https://arxiv.org/abs/2612.04473) (Braun, Jordan, Bach et Holzmüller,
 décembre 2026) part de KumoTabular et rend une loi a posteriori, c'est-à-dire

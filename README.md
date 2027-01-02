@@ -234,12 +234,14 @@ may have seen the public series during pretraining, so their rows are an upper b
 
 The [recent benchmark](benchmark/recent/RESULTS.md) takes thirteen public
 monthly series whose tails were published in 2026, after the release of
-Chronos-Bolt, Chronos-2 and TimesFM 2.5. There the port makes 1.28 times
-the seasonal naive error and misses a few series badly: its mean
-standardised RMSE is 3.80 where its median is 1.58. The leaders are
-foundation models, five of them between 0.84 and 0.89. The ranking on the
-2014 series does not transfer to series the structure search has never
-met.
+Chronos-Bolt, Chronos-2 and TimesFM 2.5. There the port makes 1.28 times the
+seasonal naive error and misses a few series badly: its mean standardised
+RMSE is 3.80 where its median is 1.58. Foundation models lead, five of them
+between 0.84 and 0.89. On series the structure search has never met, the
+ranking of 2014 does not hold. The port's four worst forecasts share a
+[cause](doc/research/level/README.md). A smooth curve alone sets the level,
+then returns to zero. We offered a constant after the search, without
+success.
 
 [EpICL](https://arxiv.org/abs/2612.04473) (Braun, Jordan, Bach and
 Holzmüller, December 2026) builds on KumoTabular and returns a posterior, a

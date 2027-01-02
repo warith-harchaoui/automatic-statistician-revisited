@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `doc/research/level`: why the port loses on the recent series. In its four worst
+  forecasts, a smooth curve alone sets the level. The models have a zero mean, so
+  the curve returns to zero. A constant offered after the search was tested under a
+  protocol written first. BIC accepts it on 1 series of 13 and the error rises by
+  0.6 % on the 2014 series. The search keeps its settings.
 - The port's band is widened into a simultaneous one, as EpICL's already was:
   one factor per series, read off whole tails drawn from the joint covariance
   (`benchmark/joint_bands.py`). It holds 7 tails of 13 on the 2014 series and 8
