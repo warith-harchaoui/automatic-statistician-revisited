@@ -267,10 +267,16 @@ tableau&nbsp;:
 
 - **Quelle largeur de bande contient la fin de série entière&nbsp;?** Une bande à
   90&nbsp;% vise chaque pas séparément. Celle d'EpICL contient la fin entière sur 2
-  des 13 séries de 2014 et sur 3 des 13 récentes. Nous l'élargissons d'un facteur
-  par série, lu sur des fins de série tirées de la loi a posteriori (facteur médian
-  de 2,2, contre 1,7 sur les séries récentes). La bande élargie contient 12 et 10
-  fins de série sur 13, soit 85&nbsp;% pour 90&nbsp;% visés.
+  des 13 séries de 2014 et sur 3 des 13 récentes. Nous l'élargissons d'un facteur par
+  série, lu sur des fins de série tirées de la loi a posteriori (facteur médian de
+  2,2, contre 1,7 sur les séries récentes). La bande élargie contient 12 et 10 fins
+  de série sur 13, soit 85&nbsp;% pour 90&nbsp;% visés. Le portage tire aussi des
+  trajectoires entières, à partir de sa covariance jointe. Élargie par ses propres
+  facteurs, sa bande en contient 7 et 8 sur 13, soit 58&nbsp;%. Elle reste plus
+  étroite que celle d'EpICL&nbsp;: 9,5 variations moyennes d'un pas au lieu de 16,5
+  (6,0 au lieu de 9,1 sur les séries récentes). Ses échecs viennent surtout de
+  prévisions [décalées](doc/research/calibration/README.md), ce qu'une bande plus
+  large ne corrige pas.
 - **Quelle part du doute disparaîtrait avec plus de données&nbsp;?** Cette part
   de la variance, dite épistémique, vaut 47&nbsp;% sur les séries de 2014 et
   55&nbsp;% sur les récentes (médianes sur les séries). Le calcul vaut pour les

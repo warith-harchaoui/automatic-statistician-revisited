@@ -34,13 +34,13 @@ HERE = Path(__file__).resolve().parent
 BENCH = HERE.parent
 sys.path.insert(0, str(BENCH))
 
+from joint_bands import one_step_change, whole_tails  # noqa: E402
 from score import (  # noqa: E402
     complete_forecasts,
     failure_lines,
     resolution,
     rmse_table,
     second_reading,
-    whole_tails,
 )
 
 RESULTS = BENCH / "results-recent"
@@ -96,9 +96,7 @@ def main() -> int:
     standardised = rmse[complete].div(rmse[complete].min(axis=1), axis=0)
     resolved = resolution(standardised)
 
-    table = pd.read_parquet(DATA)
-    train = table[table["split"] == "train"].sort_values(["dataset", "step"])
-    scale = train.groupby("dataset")["y"].apply(lambda y: y.diff().abs().mean())
+    scale = one_step_change(pd.read_parquet(DATA))
     mae = (
         (pred["actual"] - pred["prediction"])
         .abs()
@@ -174,7 +172,7 @@ def main() -> int:
     interval = pred.dropna(subset=["lower", "upper"])
     lines += ["", *second_reading(rmse[complete], interval, families, bands)]
     interval = interval[interval["method"].isin(complete)]
-    lines += whole_tails(interval, records)
+    lines += whole_tails(interval, records, scale)
     missing = sorted(
         (set(rmse.columns) - set(complete)) | (set(families) - set(rmse.columns))
     )

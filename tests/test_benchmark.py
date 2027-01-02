@@ -17,11 +17,15 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
+# The benchmark's scripts import one another by name.
+sys.path.insert(0, str(ROOT / "benchmark"))
 _spec = importlib.util.spec_from_file_location("score", ROOT / "benchmark" / "score.py")
 score = importlib.util.module_from_spec(_spec)
 # Registered before execution: dataclasses and pickling look modules up by name.
 sys.modules["score"] = score
 _spec.loader.exec_module(score)
+
+import joint_bands  # noqa: E402
 
 
 def test_the_paper_table_is_reproduced_from_the_published_predictions():
@@ -456,8 +460,10 @@ def test_a_band_that_misses_one_step_does_not_hold_the_tail():
     )
     # Widened twice, the band of each series is [-2, 2]: it holds a, not b.
     posterior = {s: {"simultaneous_factor": 2.0} for s in "ab"}
-    lines = score.whole_tails(interval, {"m": {"band": 0.9, "posterior": posterior}})
-    assert "| m | 0 of 2 | 1 of 2 |" in lines
+    records = {"m": {"band": 0.9, "posterior": posterior}}
+    lines = joint_bands.whole_tails(interval, records, pd.Series({"a": 1.0, "b": 0.5}))
+    # Each band is 2 wide: 2 one-step changes on a, 4 on b, 3 at the median.
+    assert "| m | 0 of 2 | 3.0 | 1 of 2 | 6.0 |" in lines
 
 
 def test_a_method_without_joint_draws_has_no_simultaneous_count():
@@ -471,8 +477,10 @@ def test_a_method_without_joint_draws_has_no_simultaneous_count():
             "upper": [1.0],
         }
     )
-    lines = score.whole_tails(interval, {"m": {"band": 0.8}})
-    assert "| m (80 % band) | 1 of 1 |  |" in lines
+    lines = joint_bands.whole_tails(
+        interval, {"m": {"band": 0.8}}, pd.Series({"a": 1.0})
+    )
+    assert "| m (80 % band) | 1 of 1 | 2.0 |  |  |" in lines
 
 
 def test_a_band_of_zero_width_holds_only_an_exact_tail():
@@ -486,4 +494,51 @@ def test_a_band_of_zero_width_holds_only_an_exact_tail():
             "upper": 1.0,
         }
     )
-    assert "| m | 1 of 2 |  |" in score.whole_tails(interval, {"m": {}})
+    lines = joint_bands.whole_tails(
+        interval, {"m": {}}, pd.Series({"a": 1.0, "b": 1.0})
+    )
+    assert "| m | 1 of 2 | 0.0 |  |  |" in lines
+
+
+def test_the_simultaneous_factor_holds_nine_draws_in_ten():
+    """Independent steps need a wider band than one step; a shared move does not."""
+    rng = np.random.default_rng(0)
+    steps = rng.standard_normal((20_000, 10))
+    half = np.full(10, 1.645)
+    alone = joint_bands.simultaneous_factor(steps[:, :1], np.zeros(1), half[:1])
+    independent = joint_bands.simultaneous_factor(steps, np.zeros(10), half)
+    shared = joint_bands.simultaneous_factor(
+        np.repeat(steps[:, :1], 10, axis=1), np.zeros(10), half
+    )
+    assert alone == pytest.approx(1.0, abs=0.02)
+    assert shared == pytest.approx(1.0, abs=0.02)
+    # 0.9 ** (1 / 10) two-sided is 2.56 standard deviations.
+    assert independent == pytest.approx(2.56 / 1.645, abs=0.02)
+
+
+def test_draws_that_are_not_finite_are_refused():
+    """A factor read on broken draws would pass for a band."""
+    with pytest.raises(ValueError, match="finite"):
+        joint_bands.simultaneous_factor(
+            np.full((5, 2), np.nan), np.zeros(2), np.ones(2)
+        )
+
+
+def test_the_port_records_the_widening_of_its_band(tmp_path, monkeypatch):
+    """The structure search draws whole tails from its joint covariance.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Stands in for the results folder.
+    monkeypatch : pytest.MonkeyPatch
+        Points the script at it.
+    """
+    bench = _run_2026()
+    monkeypatch.setattr(bench, "RESULTS", tmp_path)
+    x = np.linspace(0, 1, 12)
+    s = bench.Series("s", x, np.sin(6 * x), x[:4] + 1.1, x[:4], season=1)
+    method = bench.registry(1, 1)["abcd_2014_port"]
+    bench.run_method("abcd_2014_port", method, [s])
+    record = json.loads((tmp_path / "abcd_2014_port.json").read_text())
+    assert record["posterior"]["s"]["simultaneous_factor"] >= 0.95

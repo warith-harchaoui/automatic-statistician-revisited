@@ -139,14 +139,16 @@ are recorded and it stays out of the table.
 EpICL replaces TabPFN-TS, whose weights download only after a licence
 acceptance on the Prior Labs site. The weights of EpICL download on the
 first fit without an account, under the OpenMDW 1.1 licence. Its code is
-under the BSD 3-Clause licence. The JSON of the run also records two
-readings of the posterior per series. The epistemic share is the part of
+under the BSD 3-Clause licence. Per series, the JSON of the run also
+records two readings of the posterior. The epistemic share is the part of
 the forecast variance that more rows would remove. That share is relative
 to the rows EpICL conditions on here, 1,500 at most, drawn from the whole
 history. The simultaneous factor widens the band until it holds 90 % of
 whole tails drawn jointly from the posterior. This second band is ours,
-built on the draws EpICL gives. `score.py` counts the held-out tails it
-holds.
+built on the draws EpICL gives. For the port, `joint_bands.py` reads the
+same factor off Gaussian draws with its joint covariance. `score.py`
+counts the held-out tails each band holds. It also gives the width of the
+band, because a band wide enough holds any tail.
 
 ## Data
 

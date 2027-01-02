@@ -247,12 +247,17 @@ probability law over the whole tail. Its point forecast makes 0.70 of the
 seasonal naive error on the 2014 series, 1.14 on the recent ones. The
 posterior also answers two questions that the table leaves out:
 
-- **How wide is a band that holds the whole tail?** A 90 % band aims at each
-  step on its own. EpICL's band holds the whole tail on 2 of the 13 series of
-  2014 and on 3 of the 13 recent ones. We widen it by one factor per series,
-  read off whole tails drawn from the posterior (median factor 2.2, against 1.7
-  on the recent series). The wider band holds 12 and 10 tails of 13, or 85 %
-  where 90 % was the aim.
+- **How wide is a band that holds the whole tail?** A 90 % band aims at each step
+  on its own. EpICL's band holds the whole tail on 2 of the 13 series of 2014 and
+  on 3 of the 13 recent ones. We widen it by one factor per series, read off
+  whole tails drawn from the posterior (median factor 2.2, against 1.7 on the
+  recent series). The wider band holds 12 and 10 tails of 13 (85 % where 90 % was
+  the aim). The port draws whole tails too, from its joint covariance. Widened by
+  its own factors, its band holds 7 and 8 tails of 13 (58 %). It is the narrower
+  of the pair: 9.5 mean one-step changes where EpICL's takes 16.5 (on the recent
+  series, 6.0 and 9.1). Most of its misses come from forecasts
+  [off-centre](doc/research/calibration/README.md), which a wider band does not
+  correct.
 - **How much of the doubt would more data remove?** That part of the forecast
   variance, called epistemic, is 47 % on the 2014 series and 55 % on the recent
   ones (medians over the series). The share is relative to the rows EpICL reads

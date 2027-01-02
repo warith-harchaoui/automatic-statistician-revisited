@@ -90,18 +90,23 @@ whole tails: the same band widened by one factor per series, read off
 joint draws of the forecast before the tail is seen. Only a method whose
 run recorded such draws has one.
 
-| method | whole tails inside the band | inside the simultaneous band |
-|---|---|---|
-| seasonal_naive | 9 of 13 |  |
-| naive | 7 of 13 |  |
-| auto_theta | 6 of 13 |  |
-| auto_arima | 5 of 13 |  |
-| auto_ets | 5 of 13 |  |
-| chronos2 | 5 of 13 |  |
-| timestral_209m | 5 of 13 |  |
-| timesfm_2p5 (80 % band) | 4 of 13 |  |
-| abcd_2014_port | 3 of 13 |  |
-| abcd_2014_port_mixture | 3 of 13 |  |
-| chronos_bolt_base | 3 of 13 |  |
-| epicl_lags | 3 of 13 | 10 of 13 |
+The width of a band is its mean over the tail divided by the mean
+absolute one-step change of the training part, the unit of MASE, then
+the median over the series. Of two bands that hold as many tails, the
+narrower one says more.
+
+| method | whole tails inside the band | width | inside the simultaneous band | width |
+|---|---|---|---|---|
+| seasonal_naive | 9 of 13 | 7.5 |  |  |
+| naive | 7 of 13 | 9.8 |  |  |
+| auto_theta | 6 of 13 | 5.9 |  |  |
+| auto_arima | 5 of 13 | 6.3 |  |  |
+| auto_ets | 5 of 13 | 5.8 |  |  |
+| chronos2 | 5 of 13 | 2.8 |  |  |
+| timestral_209m | 5 of 13 | 3.1 |  |  |
+| timesfm_2p5 (80 % band) | 4 of 13 | 4.2 |  |  |
+| abcd_2014_port | 3 of 13 | 4.3 | 8 of 13 | 6.0 |
+| abcd_2014_port_mixture | 3 of 13 | 4.3 |  |  |
+| chronos_bolt_base | 3 of 13 | 3.4 |  |  |
+| epicl_lags | 3 of 13 | 5.3 | 10 of 13 | 9.1 |
 

@@ -73,6 +73,7 @@ from typing import Any
 import numpy as np
 import os_helper as osh
 import pandas as pd
+from joint_bands import DRAWS, gaussian_paths, simultaneous_factor
 
 LOGGER = logging.getLogger("benchmark")
 HERE = Path(__file__).resolve().parent
@@ -633,8 +634,6 @@ def timesfm_2p5(s: Series) -> Forecast:
 #: Rows EpICL conditions on. Exact inference is cubic in them: 1,500
 #: (origin, horizon) pairs take minutes per series on a laptop's CPU.
 EPICL_ROWS = 1500
-#: Whole tails drawn to widen EpICL's band into a simultaneous one.
-EPICL_DRAWS = 500
 
 
 def epicl_lags(s: Series) -> Forecast:
@@ -691,15 +690,9 @@ def epicl_lags(s: Series) -> Forecast:
     lo, hi = model.predict_interval(query, coverage=0.9)
     epistemic = np.asarray(model.predict_epistemic(query)) ** 2
     aleatoric = np.asarray(model.predict_aleatoric(query)) ** 2
-    draws = np.asarray(model.sample_joint(query, n_samples=EPICL_DRAWS))
-    if draws.shape != (EPICL_DRAWS, s.horizon):
-        raise ValueError(f"joint draws have shape {draws.shape}")
-    # The smallest widening of the marginal band that holds 90 % of the
-    # joint paths whole: one factor per series, read off the draws alone.
-    centre, half = (hi + lo) / 2, np.maximum((hi - lo) / 2, 1e-12)
-    factor = float(np.quantile(np.max(np.abs(draws - centre) / half, axis=1), 0.9))
-    if not np.isfinite(factor):
-        raise ValueError("the joint draws are not finite")
+    draws = np.asarray(model.sample_joint(query, n_samples=DRAWS))
+    # One factor per series, read off the draws alone.
+    factor = simultaneous_factor(draws, (hi + lo) / 2, (hi - lo) / 2)
     extra = {
         "epistemic_share": (epistemic / (epistemic + aleatoric)).round(4).tolist(),
         "simultaneous_factor": factor,
@@ -912,7 +905,9 @@ def _autostat(
         Returns
         -------
         tuple
-            Posterior mean and 90 % predictive interval.
+            Posterior mean and 90 % predictive interval, then the widening
+            that makes the interval simultaneous (best model only: the
+            mixture's joint law is not Gaussian).
         """
         from autostat import mixture_posterior, posterior
 
@@ -922,16 +917,21 @@ def _autostat(
             mean, var = mixture_posterior(
                 models, s.x_train, s.y_train, s.x_test, noise=True
             )
+            extra = ()
         else:
-            mean, var = posterior(
-                result.best, s.x_train, s.y_train, s.x_test, noise=True
+            mean, cov = posterior(
+                result.best, s.x_train, s.y_train, s.x_test, noise=True, full_cov=True
             )
+            var = np.clip(np.diag(cov), 0.0, None)
+            paths = gaussian_paths(mean, cov)
+            factor = simultaneous_factor(paths, mean, 1.645 * np.sqrt(var))
+            extra = ({"simultaneous_factor": factor},)
         # A white-noise kernel is part of the covariance, not of the
         # likelihood, so its variance comes from the kernel's own diagonal.
         # The mixture is not Gaussian; its 90 % band is the Gaussian one
         # with the mixture's mean and variance.
         sd = np.sqrt(var)
-        return mean, mean - 1.645 * sd, mean + 1.645 * sd
+        return mean, mean - 1.645 * sd, mean + 1.645 * sd, *extra
 
     return method
 
@@ -949,11 +949,16 @@ class Method:
     band : float, optional
         Probability the method's lower and upper bounds enclose: 0.90 for
         5 % and 95 % quantiles, the benchmark's band.
+    record : str, optional
+        Name, in the result file, of what the method returns beside its
+        forecast: the record of its cross-validation (``"tuning"``), the
+        formula a search found or readings of a posterior.
     """
 
     family: str
     run: Callable[[Series], Forecast]
     band: float = 0.90
+    record: str = "tuning"
 
 
 def registry(n_jobs: int, max_depth: int) -> dict[str, Method]:
@@ -986,13 +991,15 @@ def registry(n_jobs: int, max_depth: int) -> dict[str, Method]:
     # TimesFM 2.5 returns deciles only: its widest band is 10 % to 90 %.
     methods["timesfm_2p5"] = Method("foundation", timesfm_2p5, band=0.80)
     methods["timestral_209m"] = Method("foundation", timestral_209m)
-    methods["epicl_lags"] = Method("foundation", epicl_lags)
+    methods["epicl_lags"] = Method("foundation", epicl_lags, record="posterior")
     methods["kumo_lags"] = Method("foundation", kumo_lags)
     methods["abcd_2014_port"] = Method(
-        "structure search", _autostat("abcd_2014", n_jobs, max_depth)
+        "structure search",
+        _autostat("abcd_2014", n_jobs, max_depth),
+        record="posterior",
     )
     methods["cks_2013_port"] = Method(
-        "structure search", _autostat("cks_2013", n_jobs, max_depth)
+        "structure search", _autostat("cks_2013", n_jobs, max_depth), record="posterior"
     )
     methods["abcd_2014_port_mixture"] = Method(
         "structure search", _autostat("abcd_2014", n_jobs, max_depth, mixture=True)
@@ -1002,11 +1009,13 @@ def registry(n_jobs: int, max_depth: int) -> dict[str, Method]:
     )
     for helper in ("spectral", "breaks"):
         methods[f"abcd_2014_port_{helper}"] = Method(
-            "structure search", _autostat("abcd_2014", n_jobs, max_depth, helper=helper)
+            "structure search",
+            _autostat("abcd_2014", n_jobs, max_depth, helper=helper),
+            record="posterior",
         )
-    methods["pysr"] = Method("symbolic regression", pysr)
-    methods["gplearn"] = Method("symbolic regression", gplearn)
-    methods["operon"] = Method("symbolic regression", operon)
+    methods["pysr"] = Method("symbolic regression", pysr, record="formulas")
+    methods["gplearn"] = Method("symbolic regression", gplearn, record="formulas")
+    methods["operon"] = Method("symbolic regression", operon, record="formulas")
     return methods
 
 
@@ -1050,15 +1059,7 @@ def run_method(name: str, method: Method, series: list[Series]) -> None:
         The benchmark.
     """
     rows, failures, tuned = [], {}, {}
-    # A tuned method records its cross-validation; a formula search, the
-    # formula it found on each series; EpICL, two readings of its posterior.
-    key = (
-        "formulas"
-        if method.family == "symbolic regression"
-        else "posterior"
-        if name == "epicl_lags"
-        else "tuning"
-    )
+    key = method.record
     started = time.perf_counter()
     for s in series:
         tic = time.perf_counter()
@@ -1105,8 +1106,11 @@ def run_method(name: str, method: Method, series: list[Series]) -> None:
     if previous.exists() and (RESULTS / f"{name}.parquet").exists():
         old = pd.read_parquet(RESULTS / f"{name}.parquet")
         if not old.empty:
+            # Empty parts are left out: pandas deprecates their effect on dtypes.
+            parts = [old[~old["dataset"].isin(ran)], table]
             table = pd.concat(
-                [old[~old["dataset"].isin(ran)], table], ignore_index=True
+                [part for part in parts if not part.empty] or [table],
+                ignore_index=True,
             )
         record = json.loads(previous.read_text())
         failures, tuned = (

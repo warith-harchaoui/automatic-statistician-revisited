@@ -272,6 +272,13 @@ weight, so the mixture is the best model. The 90 % intervals of both cover
 72 to 73 % of the held-out tails, Chronos-2's 80 %: the port's bands are too
 narrow.
 
+Fifth, a band that aims at each step seldom holds a whole tail. The port's
+holds 2 tails of 13. Widened by one factor per series, read off tails drawn
+from its joint covariance, it holds 7. EpICL's band, widened by its own
+factors, holds 12 with a width of 16.5 mean one-step changes, against 9.5
+for the port. The port's misses come mostly from forecasts off-centre
+(`doc/research/calibration`), which a wider band does not correct.
+
 ABCD-2014's mean (2.05) sits below its median (2.12), which bounds nothing:
 on its hardest series it reaches 4.00, where N-BEATS's worst scores 2.99.
 Eureqa's mean falls to 2.90 once monthly average daily calls is left out, a

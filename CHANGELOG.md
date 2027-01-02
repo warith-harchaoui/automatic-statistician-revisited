@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The port's band is widened into a simultaneous one, as EpICL's already was:
+  one factor per series, read off whole tails drawn from the joint covariance
+  (`benchmark/joint_bands.py`). It holds 7 tails of 13 on the 2014 series and 8
+  on the recent ones, where EpICL's holds 12 and 10. EpICL's band is 1.5 to 1.7
+  times as wide at the median. Both `RESULTS.md` files now give the width of
+  the bands.
 - EpICL (Braun, Jordan, Bach and Holzmüller, December 2026) replaces TabPFN-TS
   in the benchmark. Its weights download without an account, where those of
   TabPFN-TS wait for a licence acceptance. EpICL makes 0.70 of the seasonal
