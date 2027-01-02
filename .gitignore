@@ -23,5 +23,6 @@ results-recent/
 benchmark/logs/
 # Local notes and scratch work, never versioned.
 .private/
+.unllm/
 # Working files PySR writes beside the script that calls it.
 outputs/
